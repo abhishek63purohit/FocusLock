@@ -38,6 +38,22 @@ final class StudyTube {
         return s.strict && s.locksApps() && !channels(c).isEmpty();
     }
 
+    /** Outside sessions: remembers the channel of the open video, so the Apps tab can offer to add it. */
+    static void noteChannel(Context c, AccessibilityNodeInfo root) {
+        List<AccessibilityNodeInfo> nodes = new ArrayList<>();
+        collect(root, nodes, 0);
+        boolean info = false;
+        String handle = null;
+        for (AccessibilityNodeInfo n : nodes) {
+            if (String.valueOf(n.getContentDescription()).toLowerCase(Locale.ROOT).contains("like this video")) info = true;
+            String line = String.valueOf(n.getText()).trim().toLowerCase(Locale.ROOT);
+            if (HANDLE.matcher(line).matches()) handle = line;
+        }
+        if (info && handle != null && !handle.equals(Store.prefs(c).getString("last_channel", null))) {
+            Store.prefs(c).edit().putString("last_channel", handle).apply();
+        }
+    }
+
     void check(AccessibilityNodeInfo root) {
         List<AccessibilityNodeInfo> nodes = new ArrayList<>();
         collect(root, nodes, 0);

@@ -127,6 +127,13 @@ final class AppsPage extends Page {
             a.toast("Copied");
         }), 8);
         if (locked) return card;
+        final String last = Store.prefs(a).getString("last_channel", null);
+        if (last != null && !set.contains(last)) Ui.add(card, Ui.button(a, "Add " + last, Ui.ACCENT, () -> {
+            if (Engine.sync(a).active) return;
+            set.add(last);
+            StudyTube.setChannels(a, set);
+            a.render();
+        }), 10);
         final EditText input = new EditText(a);
         input.setHint("@PW-JEEWallah");
         input.setSingleLine(true);

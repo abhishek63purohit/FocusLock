@@ -171,6 +171,9 @@ public class BlockerService extends AccessibilityService {
             }
             if (passed > 0) Rules.use(this, rule, passed);
         }
+        if (passed > 0 && !s.active && front.containsKey(FeedBlocker.YOUTUBE)) {
+            StudyTube.noteChannel(this, front.get(FeedBlocker.YOUTUBE));
+        }
         // 5. Study mode: in YouTube only the chosen channels, and never Shorts.
         AccessibilityNodeInfo tube = front.get(FeedBlocker.YOUTUBE);
         if (tube != null && StudyTube.on(this, s)) {
