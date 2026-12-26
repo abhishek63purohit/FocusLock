@@ -22,28 +22,46 @@ Battery, Uninstall protection. Then:
 - Turn off Picture-in-picture for YouTube (search "picture-in-picture" in Settings).
 - Pick your study apps on the **Apps** tab. Add Camera, Gallery or Files too if you need them while studying.
 
+## Updating from version 1
+Upload the new files into the same GitHub repository (same names replace the old ones), download the new
+APK and install it over the old app. Your settings stay. Afterwards check that the accessibility service
+is still on.
+
 ## Test before you trust it
-1. Start a **normal** 2 minute session. Press Home: you should see the lock screen.
-2. Open an allowed app, then try an app you did not select.
-3. Open YouTube Shorts, Instagram Reels and Snapchat Spotlight. Each should be closed.
-4. Check that an incoming call can be answered.
-5. Only then try a **2 minute strict** session: Settings and uninstall should be blocked.
+1. Start a **normal** 5 minute session with 20% emergency time. You can reach the home screen, and a small
+   floating timer appears. Tap it for your study apps and emergency time.
+2. Open an app you did not select: the lock panel should appear by itself.
+3. Use emergency time, then end it. The countdown should have waited.
+4. Open YouTube Shorts, Instagram Reels and Snapchat Spotlight. Each should be closed.
+5. Let the session finish: you should get a "Session complete" screen.
+6. On **Limits**, make a "10 min test" rule with a 1 minute daily limit and check the pass works.
+7. Check that an incoming call can be answered.
+8. Only then try strict mode or a strict limit, first with the shortest option.
 
 ## Behaviour
-| | Normal | Strict |
+| Focus session | Normal | Strict |
 |---|---|---|
+| Home screen | Yes | Yes |
 | Stop button | Yes | No |
 | Add time | Yes | Yes |
 | Pause | Unlocks apps | Countdown freezes, apps stay locked |
-| Settings / app info / uninstall | Blocked while locked | Blocked for the whole session, breaks included |
+| Emergency time | Yes | Yes (amount fixed at start) |
+| Settings / app info / uninstall | Blocked while locked | Blocked for the whole session |
 | Pomodoro break | Apps unlocked | Apps unlocked, break cannot be paused |
 
-A session is limited to 12 hours. Phone, incoming calls and the clock always work.
+- Emergency time is a share (0 to 20%) of total focus time. The countdown waits while you use it.
+  Short videos stay blocked. Locking the phone ends it and keeps what is unused.
+- **Limits** are separate from sessions: block completely, or a daily limit, for 10 minutes to 7 days, with
+  emergency passes that refill each day. Only the time used after you create a limit counts.
+- A **strict limit** cannot be edited or removed. While one runs, settings screens that mention FocusLock
+  are blocked, and you cannot update the app.
+- A session is limited to 12 hours. Phone, incoming calls and the clock always work.
 
-## Limits
+## Limits of the app
 No ordinary app can lock an Android phone completely. Rebooting into Safe Mode, using a computer (ADB)
-or a factory reset will get past it. The countdown ignores time while the phone is off, so a plain reboot
-does not help. If MIUI kills the accessibility service, blocking stops until it is switched on again.
+or a factory reset will get past it. If MIUI kills the accessibility service, blocking stops until it is
+switched on again. The uninstall pop-up and settings-screen blocking look for the English words
+"Uninstall" and "FocusLock".
 
 Reels/Shorts detection relies on screen names inside those apps. After an app update it can stop working;
 the names are listed at the top of `FeedBlocker.java`. Snapchat is the least reliable of the three.

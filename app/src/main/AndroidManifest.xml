@@ -20,6 +20,7 @@
     </queries>
 
     <application
+        android:name=".FocusApp"
         android:allowBackup="false"
         android:icon="@drawable/ic_lock"
         android:label="FocusLock"

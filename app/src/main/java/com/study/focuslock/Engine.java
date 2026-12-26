@@ -29,6 +29,12 @@ final class Engine {
         int oldBoot = session.boot;
         Session.Result r = session.advance(now(), bootCount(c));
         pendingFocus += r.focusedMs;
+        if (r.finished) Store.prefs(c).edit().putLong("done", session.focusMs * session.rounds).apply();
+        if (r.emergencyEnded) {
+            persist(c);
+            schedule(c);
+            if (session.active) notify(c, "Emergency time over", "Your apps are locked again.");
+        }
         if (r.phaseChanged || oldBoot != session.boot || (wasActive && now() - savedAt > 5000)) persist(c);
         if (r.phaseChanged) {
             if (r.finished) notify(c, "Session complete", "Well done. Your apps are unlocked.");
@@ -51,9 +57,10 @@ final class Engine {
         schedule(c);
     }
 
-    static boolean start(Context c, long focus, long brk, int rounds, boolean strict) {
+    static boolean start(Context c, long focus, long brk, int rounds, boolean strict, int emergencyPercent) {
         Session s = sync(c);
-        if (!s.start(focus, brk, rounds, strict, now(), bootCount(c))) return false;
+        if (!s.start(focus, brk, rounds, strict, emergencyPercent, now(), bootCount(c))) return false;
+        Store.prefs(c).edit().remove("done").apply();
         changed(c);
         return true;
     }
@@ -61,6 +68,11 @@ final class Engine {
     static void pauseOrResume(Context c) {
         Session s = sync(c);
         if (s.paused ? s.resume(now()) : s.pause()) changed(c);
+    }
+
+    static void toggleEmergency(Context c) {
+        Session s = sync(c);
+        if (s.emergency ? s.endEmergency() : s.startEmergency()) changed(c);
     }
 
     static void addMinutes(Context c, int minutes) {
@@ -77,8 +89,8 @@ final class Engine {
         PendingIntent pi = PendingIntent.getBroadcast(c, 1, new Intent(c, AlarmReceiver.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         am.cancel(pi);
-        if (!session.active || session.paused) return;
-        long at = now() + session.remainingMs + 500;
+        if (!session.active || (session.paused && !session.emergency)) return;
+        long at = now() + (session.emergency ? session.emergencyLeftMs : session.remainingMs) + 500;
         if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
             am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
         } else {

@@ -70,7 +70,7 @@ final class Apps {
         Set<String> set = new HashSet<>();
         Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
         for (ResolveInfo r : c.getPackageManager().queryIntentActivities(home, 0)) {
-            set.add(r.activityInfo.packageName);
+            if (!PROTECTED.contains(r.activityInfo.packageName)) set.add(r.activityInfo.packageName);
         }
         return set;
     }
@@ -103,6 +103,16 @@ final class Apps {
         } catch (PackageManager.NameNotFoundException e) {
             return pkg;
         }
+    }
+
+    static final String SHORTS = "feed:shorts", REELS = "feed:reels", SPOTLIGHT = "feed:spotlight";
+
+    /** Name of anything a limit can be put on. */
+    static String targetName(Context c, String target) {
+        if (SHORTS.equals(target)) return "YouTube Shorts";
+        if (REELS.equals(target)) return "Instagram Reels";
+        if (SPOTLIGHT.equals(target)) return "Snapchat Spotlight";
+        return label(c, target);
     }
 
     static final int PRODUCTIVE = 1, NEUTRAL = 0, DISTRACTING = -1;

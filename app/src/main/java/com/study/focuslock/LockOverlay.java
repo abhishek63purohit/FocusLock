@@ -7,18 +7,24 @@ import android.net.Uri;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** The full-screen lock screen shown over everything that is not allowed. */
+/**
+ * The full-screen panel. Either the session panel (timer, allowed apps, emergency)
+ * or the notice that an app has reached its limit.
+ */
 final class LockOverlay {
     private final BlockerService service;
     private final WindowManager windows;
     private View view;
-    private TextView time, phase;
-    private Button pause, add5, add15, stop;
+    private String target;       // null for the session panel
+    private boolean automatic;   // shown because something was blocked
+    private RingView ring;
+    private TextView state, emergency, pause;
+    private LinearLayout addRow;
+    private View stop;
 
     LockOverlay(BlockerService service) {
         this.service = service;
@@ -27,71 +33,138 @@ final class LockOverlay {
 
     boolean isShowing() { return view != null; }
 
-    void show() {
+    boolean isSessionPanel() { return view != null && target == null; }
+
+    /** Has the reason for showing this panel gone away? */
+    boolean isStale(Session s) {
+        if (target != null) {
+            Rule r = Rules.get(service, target);
+            return r == null || !r.blocked(Rules.now(service));
+        }
+        // A panel you opened yourself stays until you close it or the session ends.
+        return !s.active || (automatic && !s.locksApps());
+    }
+
+    void showSession(boolean blocked) {
         if (view != null) return;
-        LinearLayout box = Ui.column(service);
-        box.setPadding(Ui.dp(service, 24), Ui.dp(service, 56), Ui.dp(service, 24), Ui.dp(service, 32));
+        target = null;
+        automatic = blocked;
+        LinearLayout box = Ui.page(service);
 
-        phase = Ui.text(service, "", 16, Ui.MUTED);
-        phase.setGravity(Gravity.CENTER);
-        time = Ui.text(service, "", 56, Ui.TEXT);
-        time.setGravity(Gravity.CENTER);
-        box.addView(phase);
-        box.addView(time);
+        ring = new RingView(service);
+        box.addView(ring);
+        state = Ui.text(service, "", 14, Ui.MUTED);
+        state.setGravity(Gravity.CENTER);
+        box.addView(state);
 
-        add5 = Ui.button(service, "+5 min", new Runnable() {
-            public void run() { Engine.addMinutes(service, 5); refresh(); }
+        emergency = Ui.button(service, "", Ui.WARN, new Runnable() {
+            public void run() {
+                boolean starting = !Engine.sync(service).emergency;
+                Engine.toggleEmergency(service);
+                if (starting) service.showHome();
+                else refresh();
+            }
         });
-        add15 = Ui.button(service, "+15 min", new Runnable() {
-            public void run() { Engine.addMinutes(service, 15); refresh(); }
-        });
-        pause = Ui.button(service, "Pause", new Runnable() {
+        Ui.add(box, emergency);
+
+        LinearLayout apps = Ui.card(service);
+        apps.addView(Ui.heading(service, "Your study apps"));
+        apps.addView(Ui.appGrid(service, Store.allowed(service), new Ui.AppTap() {
+            public void tap(String pkg) {
+                Intent launch = service.getPackageManager().getLaunchIntentForPackage(pkg);
+                if (launch != null) service.open(launch);
+            }
+        }));
+        Ui.add(box, apps);
+
+        Ui.add(box, Ui.button(service, "Go to home screen", Ui.ACCENT, new Runnable() {
+            public void run() { service.showHome(); }
+        }));
+        addRow = Ui.row(service, add(5), add(15));
+        pause = Ui.button(service, "Pause", Ui.CARD, new Runnable() {
             public void run() { Engine.pauseOrResume(service); refresh(); }
         });
-        box.addView(Ui.row(service, add5, add15, pause));
-        stop = Ui.button(service, "Stop session", new Runnable() {
+        addRow.addView(pause, Ui.weight(service));
+        Ui.add(box, addRow);
+        stop = Ui.button(service, "Stop session", Ui.BAD, new Runnable() {
             public void run() { Engine.stop(service); hide(); }
         });
-        box.addView(stop);
+        Ui.add(box, stop);
+        Ui.add(box, Ui.row(service,
+                Ui.button(service, "Phone", Ui.CARD, new Runnable() {
+                    public void run() { service.open(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:"))); }
+                }),
+                Ui.button(service, "Open FocusLock", Ui.CARD, new Runnable() {
+                    public void run() { service.open(new Intent(service, MainActivity.class)); }
+                })));
+        attach(box);
+    }
 
-        box.addView(Ui.heading(service, "Your allowed apps"));
-        for (final String pkg : Apps.selectable(service)) {
-            if (!Store.allowed(service).contains(pkg)) continue;
-            box.addView(Ui.button(service, Apps.label(service, pkg), new Runnable() {
+    void showRule(final String what) {
+        if (view != null) return;
+        target = what;
+        automatic = true;
+        Rule r = Rules.get(service, what);
+        if (r == null) return;
+        LinearLayout box = Ui.page(service);
+        TextView title = Ui.text(service, Apps.targetName(service, what), 30, Ui.TEXT);
+        title.setGravity(Gravity.CENTER);
+        TextView why = Ui.text(service, (r.limitMs == 0 ? "Blocked completely." : "Today's limit is used up.")
+                + "\n" + Ui.left(r.endsAt - Rules.now(service)) + " left on this rule"
+                + (r.strict ? " (strict)." : "."), 16, Ui.MUTED);
+        why.setGravity(Gravity.CENTER);
+        box.addView(title);
+        box.addView(why);
+        if (r.passesLeft() > 0) {
+            Ui.add(box, Ui.button(service, "Emergency pass: " + (r.passMs / Session.MINUTE) + " min  ("
+                    + r.passesLeft() + " left today)", Ui.WARN, new Runnable() {
                 public void run() {
-                    Intent launch = service.getPackageManager().getLaunchIntentForPackage(pkg);
+                    if (!Rules.usePass(service, what)) return;
+                    Intent launch = what.startsWith("feed:") ? null
+                            : service.getPackageManager().getLaunchIntentForPackage(what);
                     if (launch != null) service.open(launch);
+                    else service.showHome();
                 }
             }));
         }
-        box.addView(Ui.heading(service, "Always available"));
-        box.addView(Ui.button(service, "Phone", new Runnable() {
-            public void run() { service.open(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:"))); }
+        Ui.add(box, Ui.button(service, "Go to home screen", Ui.ACCENT, new Runnable() {
+            public void run() { service.showHome(); }
         }));
-        box.addView(Ui.button(service, "Timer and insights", new Runnable() {
-            public void run() { service.open(new Intent(service, MainActivity.class)); }
-        }));
+        attach(box);
+    }
 
+    private TextView add(final int minutes) {
+        return Ui.button(service, "+" + minutes + " min", Ui.CARD, new Runnable() {
+            public void run() { Engine.addMinutes(service, minutes); refresh(); }
+        });
+    }
+
+    private void attach(LinearLayout box) {
         ScrollView scroll = new ScrollView(service);
-        scroll.setBackgroundColor(Ui.BACKGROUND);
+        scroll.setFillViewport(true);
+        scroll.setBackground(Ui.backdrop(target == null ? Ui.ACCENT : Ui.BAD));
         scroll.addView(box);
-
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.OPAQUE);
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
         windows.addView(scroll, lp);
         view = scroll;
+        Ui.enter(box);
         refresh();
     }
 
     void refresh() {
-        if (view == null) return;
+        if (view == null || target != null) return;
         Session s = Engine.sync(service);
-        time.setText(Engine.clock(s.remainingMs));
-        phase.setText((s.strict ? "Strict mode" : "Focus") + "  ·  round " + s.round + " of " + s.rounds
-                + (s.paused ? "  ·  paused" : ""));
+        ring.set(s);
+        state.setText((s.strict ? "Strict mode  ·  " : "") + "round " + s.round + " of " + s.rounds);
+        emergency.setText(s.emergency ? "End emergency and lock again"
+                : "Emergency use  ·  " + Engine.clock(s.emergencyLeftMs) + " left");
+        emergency.setVisibility(s.emergency || s.canEmergency() ? View.VISIBLE : View.GONE);
+        addRow.setVisibility(s.inBreak ? View.GONE : View.VISIBLE);
         pause.setText(s.paused ? "Resume" : "Pause");
+        pause.setVisibility(s.paused || s.canPause() ? View.VISIBLE : View.GONE);
         stop.setVisibility(s.strict ? View.GONE : View.VISIBLE);
     }
 

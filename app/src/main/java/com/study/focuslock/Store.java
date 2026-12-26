@@ -28,6 +28,9 @@ final class Store {
         s.rounds = p.getInt("rounds", 1);
         s.round = p.getInt("round", 1);
         s.boot = p.getInt("boot", 0);
+        s.emergency = p.getBoolean("emergency", false);
+        s.emergencyLeftMs = p.getLong("emergencyLeftMs", 0);
+        s.totalMs = p.getLong("totalMs", s.remainingMs);
         return s;
     }
 
@@ -38,6 +41,8 @@ final class Store {
                 .putLong("focusMs", s.focusMs).putLong("breakMs", s.breakMs)
                 .putLong("remainingMs", s.remainingMs).putLong("anchorMs", s.anchorMs)
                 .putInt("rounds", s.rounds).putInt("round", s.round).putInt("boot", s.boot)
+                .putBoolean("emergency", s.emergency).putLong("emergencyLeftMs", s.emergencyLeftMs)
+                .putLong("totalMs", s.totalMs)
                 .apply();
     }
 

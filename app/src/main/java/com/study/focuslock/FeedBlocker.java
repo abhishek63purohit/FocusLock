@@ -1,14 +1,13 @@
 package com.study.focuslock;
 
 import android.accessibilityservice.AccessibilityService;
-import android.content.Context;
 import android.graphics.Rect;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Toast;
 import java.util.List;
 
 /**
- * Spots Reels / Shorts / Spotlight by the internal names of their video screens, then presses Back.
+ * Spots Reels / Shorts / Spotlight by the internal names of their video screens.
  * These names are chosen by YouTube, Instagram and Snapchat and can change in an app update.
  * If blocking stops working, this is the file to edit.
  */
@@ -28,18 +27,15 @@ final class FeedBlocker {
 
     FeedBlocker(AccessibilityService service) { this.service = service; }
 
-    void check(String pkg, AccessibilityNodeInfo root) {
-        if (root == null) return;
-        boolean found;
-        if (YOUTUBE.equals(pkg)) found = on("block_youtube") && visible(root, pkg, SHORTS);
-        else if (INSTAGRAM.equals(pkg)) found = on("block_instagram") && visible(root, pkg, REELS);
-        else if (SNAPCHAT.equals(pkg)) found = on("block_snapchat") && visible(root, pkg, SPOTLIGHT);
-        else if (CHROME.equals(pkg)) found = shortsUrl(root);
-        else return;
-        if (found) leave();
+    /** Which short-video feed is on screen: an Apps.SHORTS / REELS / SPOTLIGHT id, or null. */
+    String detect(String pkg, AccessibilityNodeInfo root) {
+        if (root == null) return null;
+        if (YOUTUBE.equals(pkg)) return visible(root, pkg, SHORTS) ? Apps.SHORTS : null;
+        if (INSTAGRAM.equals(pkg)) return visible(root, pkg, REELS) ? Apps.REELS : null;
+        if (SNAPCHAT.equals(pkg)) return visible(root, pkg, SPOTLIGHT) ? Apps.SPOTLIGHT : null;
+        if (CHROME.equals(pkg)) return fromUrl(root);
+        return null;
     }
-
-    private boolean on(String key) { return Store.flag(service, key, true); }
 
     private boolean visible(AccessibilityNodeInfo root, String pkg, String[] ids) {
         int screen = service.getResources().getDisplayMetrics().heightPixels;
@@ -55,18 +51,19 @@ final class FeedBlocker {
         return false;
     }
 
-    private boolean shortsUrl(AccessibilityNodeInfo root) {
+    private String fromUrl(AccessibilityNodeInfo root) {
         for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByViewId(CHROME + ":id/url_bar")) {
             CharSequence text = n.getText();
             if (text == null || n.isFocused()) continue;
             String url = text.toString();
-            if (url.contains("youtube.com/shorts") || url.contains("instagram.com/reel")) return true;
+            if (url.contains("youtube.com/shorts")) return Apps.SHORTS;
+            if (url.contains("instagram.com/reel")) return Apps.REELS;
         }
-        return false;
+        return null;
     }
 
     /** Back first. If the feed is still there after two tries, go Home. */
-    private void leave() {
+    void leave() {
         long now = Engine.now();
         if (now - lastBack < 900) return;
         if (now - firstBack > 5000) {
@@ -78,7 +75,7 @@ final class FeedBlocker {
         service.performGlobalAction(backs > 2
                 ? AccessibilityService.GLOBAL_ACTION_HOME : AccessibilityService.GLOBAL_ACTION_BACK);
         if (backs == 1) {
-            Store.addStat((Context) service, "reels", 1);
+            Store.addStat(service, "reels", 1);
             Toast.makeText(service, "Short videos are blocked", Toast.LENGTH_SHORT).show();
         }
     }

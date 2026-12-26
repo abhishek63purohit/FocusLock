@@ -7,35 +7,47 @@ import android.content.Intent;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
-import java.util.HashSet;
+import android.widget.Toast;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
-/** Watches which app is in front and enforces the rules. */
+/** Watches which app is in front and enforces the focus session and the app limits. */
 public class BlockerService extends AccessibilityService {
-    static BlockerService running;
-
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private LockOverlay overlay;
+    private LockOverlay panel;
+    private Bubble bubble;
     private FeedBlocker feeds;
     private Set<String> essentials, launchers;
-    private long graceUntil, lastHome, lastFeedCheck;
+    private long graceUntil, lastHome, lastFeedCheck, lastTick, lastBackOut;
 
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            enforce();
-            overlay.refresh();
+            long now = Engine.now();
+            long passed = lastTick == 0 ? 0 : Math.min(now - lastTick, 1500);
+            lastTick = now;
+            enforce(passed);
+            panel.refresh();
             handler.postDelayed(this, 1000);
         }
     };
 
+    /** A second look shortly after a screen change: MIUI is still animating at the first one. */
+    private final Runnable recheck = new Runnable() {
+        @Override
+        public void run() { enforce(0); }
+    };
+
     @Override
     protected void onServiceConnected() {
-        running = this;
-        overlay = new LockOverlay(this);
+        panel = new LockOverlay(this);
+        bubble = new Bubble(this);
         feeds = new FeedBlocker(this);
         essentials = Apps.essentials(this);
         launchers = Apps.launchers(this);
@@ -47,75 +59,156 @@ public class BlockerService extends AccessibilityService {
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (overlay == null) return;
+        if (panel == null) return;
         CharSequence pkg = event.getPackageName();
-        if (overlay.isShowing() && pkg != null && Apps.URGENT.contains(pkg.toString())
-                && event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+        if (pkg != null && getPackageName().contentEquals(pkg)) return;   // our own button and panel
+        int type = event.getEventType();
+        if (panel.isShowing() && pkg != null && Apps.URGENT.contains(pkg.toString())
+                && type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             graceUntil = Engine.now() + 2000;
-            overlay.hide();
+            panel.hide();
             return;
         }
-        if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) enforce();
-
-        if (pkg == null || overlay.isShowing() || Engine.now() - lastFeedCheck < 250) return;
-        if (Engine.sync(this).blocksFeeds() || Store.flag(this, "feeds_always", true)) {
+        if (type != AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED) {
+            enforce(0);
+            handler.removeCallbacks(recheck);
+            handler.postDelayed(recheck, 400);
+            handler.postDelayed(recheck, 1000);
+        } else if (Engine.now() - lastFeedCheck > 250) {
             lastFeedCheck = Engine.now();
-            AccessibilityNodeInfo root = getRootInActiveWindow();
-            if (root != null && pkg.equals(root.getPackageName())) feeds.check(pkg.toString(), root);
+            enforce(0);
         }
     }
 
-    private void enforce() {
+    private void enforce(long passed) {
         Session s = Engine.sync(this);
         KeyguardManager kg = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
         AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        boolean ringing = audio.getMode() == AudioManager.MODE_RINGTONE;
+        boolean screenOff = !power.isInteractive() || kg.isKeyguardLocked();
         // Never cover the unlock screen or a ringing phone.
-        if ((!s.locksApps() && !s.protects()) || kg.isKeyguardLocked() || ringing) {
-            overlay.hide();
+        if (screenOff || audio.getMode() == AudioManager.MODE_RINGTONE) {
+            if (screenOff && s.emergency) Engine.toggleEmergency(this);   // keep the unused emergency time
+            panel.hide();
+            bubble.hide();
             return;
         }
-        if (overlay.isShowing()) {
-            if (!s.locksApps()) overlay.hide();   // a break has started
+
+        if (s.active && !panel.isShowing() && !MainActivity.visible) bubble.show(s);
+        else bubble.hide();
+
+        if (panel.isShowing()) {
+            if (panel.isStale(s)) {
+                boolean finished = !s.active && panel.isSessionPanel() && Store.prefs(this).getLong("done", 0) > 0;
+                panel.hide();
+                if (finished) open(new Intent(this, MainActivity.class));
+            }
             return;
         }
         if (Engine.now() < graceUntil) return;
 
-        Set<String> allowed = Store.allowed(this);
-        boolean blocked = false, realApp = false;
-        for (String pkg : frontPackages()) {
-            boolean bad = (s.protects() && Apps.PROTECTED.contains(pkg))
-                    || (s.locksApps() && !essentials.contains(pkg)
-                    && (launchers.contains(pkg) || Apps.PROTECTED.contains(pkg) || !allowed.contains(pkg)));
-            if (bad) {
-                blocked = true;
-                if (!launchers.contains(pkg)) realApp = true;
+        Map<String, AccessibilityNodeInfo> front = frontApps();
+
+        // 1. Screens that could switch this app off or remove it.
+        boolean strictRule = Rules.anyStrict(this);
+        for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
+            if (!Apps.PROTECTED.contains(app.getKey())) continue;
+            if (s.protects() || (strictRule && mentions(app.getValue(), "FocusLock"))) {
+                goHome();
+                if (s.locksApps()) panel.showSession(true);
+                else toast("Locked by strict mode");
+                return;
             }
         }
-        if (s.locksApps() && s.strict && splitScreen()) blocked = true;
-        if (!blocked) return;
-
-        if (realApp) Store.addStat(this, "blocked", 1);
-        if (Engine.now() - lastHome > 800) {
-            lastHome = Engine.now();
-            performGlobalAction(GLOBAL_ACTION_HOME);
+        // 2. Uninstall pop-ups on the home screen.
+        if (s.active) {
+            for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
+                if (launchers.contains(app.getKey()) && mentions(app.getValue(), "Uninstall")
+                        && Engine.now() - lastBackOut > 1500) {
+                    lastBackOut = Engine.now();
+                    performGlobalAction(GLOBAL_ACTION_BACK);
+                    toast("Apps cannot be removed during a session");
+                }
+            }
         }
-        if (s.locksApps()) overlay.show();
+        // 3. Focus session: only the selected apps. The home screen stays usable.
+        if (s.locksApps()) {
+            Set<String> allowed = Store.allowed(this);
+            boolean bad = s.strict && splitScreen();
+            for (String pkg : front.keySet()) {
+                if (essentials.contains(pkg) || launchers.contains(pkg)) continue;
+                if (Apps.PROTECTED.contains(pkg) || !allowed.contains(pkg)) bad = true;
+            }
+            if (bad) {
+                Store.addStat(this, "blocked", 1);
+                goHome();
+                panel.showSession(true);
+                return;
+            }
+        }
+        // 4. Limits on whole apps.
+        for (String pkg : front.keySet()) {
+            if (essentials.contains(pkg) || launchers.contains(pkg)) continue;
+            Rule rule = Rules.get(this, pkg);
+            if (rule == null) continue;
+            if (rule.blocked(Rules.now(this))) {
+                Store.addStat(this, "blocked", 1);
+                goHome();
+                panel.showRule(pkg);
+                return;
+            }
+            if (passed > 0) Rules.use(this, rule, passed);
+        }
+        // 5. Short-video feeds.
+        for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
+            String feed = feeds.detect(app.getKey(), app.getValue());
+            if (feed == null) continue;
+            boolean bySession = s.blocksFeeds() && Store.flag(this, toggle(feed), true);
+            Rule rule = Rules.get(this, feed);
+            boolean byRule = rule != null && rule.blocked(Rules.now(this));
+            if (bySession || byRule) {
+                if (!bySession && rule.passesLeft() > 0) {
+                    // Go Home first: a Back press could land on the panel instead of the video.
+                    Store.addStat(this, "reels", 1);
+                    goHome();
+                    panel.showRule(feed);
+                    return;
+                }
+                feeds.leave();
+            } else if (rule != null && passed > 0) {
+                Rules.use(this, rule, passed);
+            }
+        }
+    }
+
+    static String toggle(String feed) {
+        if (Apps.SHORTS.equals(feed)) return "block_youtube";
+        return Apps.REELS.equals(feed) ? "block_instagram" : "block_snapchat";
     }
 
     /** Every app on screen, including split-screen and floating windows. */
-    private Set<String> frontPackages() {
-        Set<String> set = new HashSet<>();
+    private Map<String, AccessibilityNodeInfo> frontApps() {
+        Map<String, AccessibilityNodeInfo> apps = new LinkedHashMap<>();
         for (AccessibilityWindowInfo w : getWindows()) {
             if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION || w.isInPictureInPictureMode()) continue;
             AccessibilityNodeInfo root = w.getRoot();
-            if (root != null && root.getPackageName() != null) set.add(root.getPackageName().toString());
+            if (root != null && root.getPackageName() != null) apps.put(root.getPackageName().toString(), root);
         }
-        if (set.isEmpty()) {
+        if (apps.isEmpty()) {
             AccessibilityNodeInfo active = getRootInActiveWindow();
-            if (active != null && active.getPackageName() != null) set.add(active.getPackageName().toString());
+            if (active != null && active.getPackageName() != null) {
+                apps.put(active.getPackageName().toString(), active);
+            }
         }
-        return set;
+        return apps;
+    }
+
+    private static boolean mentions(AccessibilityNodeInfo root, String text) {
+        List<AccessibilityNodeInfo> found = root.findAccessibilityNodeInfosByText(text);
+        for (AccessibilityNodeInfo n : found) {
+            if (n.isVisibleToUser()) return true;
+        }
+        return false;
     }
 
     private boolean splitScreen() {
@@ -125,10 +218,30 @@ public class BlockerService extends AccessibilityService {
         return false;
     }
 
-    /** Called by the lock screen when an allowed app is tapped. */
+    private void goHome() {
+        if (Engine.now() - lastHome < 800) return;
+        lastHome = Engine.now();
+        performGlobalAction(GLOBAL_ACTION_HOME);
+    }
+
+    private void toast(String text) { Toast.makeText(this, text, Toast.LENGTH_SHORT).show(); }
+
+    /** The panel's "Home screen" button. */
+    void showHome() {
+        panel.hide();
+        graceUntil = Engine.now() + 800;
+        performGlobalAction(GLOBAL_ACTION_HOME);
+    }
+
+    void openPanel() {
+        bubble.hide();
+        panel.showSession(false);
+    }
+
+    /** Called by the panel when an app is tapped. */
     void open(Intent intent) {
-        graceUntil = Engine.now() + 2000;
-        overlay.hide();
+        graceUntil = Engine.now() + 1500;
+        panel.hide();
         try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (RuntimeException e) {
@@ -142,8 +255,9 @@ public class BlockerService extends AccessibilityService {
     @Override
     public boolean onUnbind(Intent intent) {
         handler.removeCallbacks(tick);
-        if (overlay != null) overlay.hide();
-        running = null;
+        handler.removeCallbacks(recheck);
+        if (panel != null) panel.hide();
+        if (bubble != null) bubble.hide();
         return super.onUnbind(intent);
     }
 }
