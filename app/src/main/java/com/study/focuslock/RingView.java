@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.SweepGradient;
 import android.graphics.Matrix;
 import android.view.View;
@@ -87,6 +88,7 @@ final class RingView extends View {
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setColor(Ui.TEXT);
         paint.setTextSize(Ui.dp(getContext(), time.length() > 5 ? 40 : 52));
+        paint.setTypeface(Typeface.DEFAULT_BOLD);
         canvas.drawText(time, cx, cy + Ui.dp(getContext(), 14), paint);
         paint.setColor(color);
         paint.setTextSize(Ui.dp(getContext(), 13));

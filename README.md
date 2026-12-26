@@ -22,10 +22,15 @@ Battery, Uninstall protection. Then:
 - Turn off Picture-in-picture for YouTube (search "picture-in-picture" in Settings).
 - Pick your study apps on the **Apps** tab. Add Camera, Gallery or Files too if you need them while studying.
 
-## Updating from version 1
-Upload the new files into the same GitHub repository (same names replace the old ones), download the new
-APK and install it over the old app. Your settings stay. Afterwards check that the accessibility service
-is still on.
+## Updating from an earlier version
+Upload the new files into the same GitHub repository (same names replace the old ones; new files are added),
+download the new APK and install it over the old app. Your settings stay. Afterwards check that the
+accessibility service is still on.
+
+## Stats
+Tap a day in the week chart to see that day. Apps on your study list count as productive; YouTube, Instagram
+and Snapchat count as distracting. Tap an app's label to change it. Android keeps app-by-app detail for only a
+few days; FocusLock keeps the daily screen-time totals from the days you opened Stats.
 
 ## Test before you trust it
 1. Start a **normal** 5 minute session with 20% emergency time. You can reach the home screen, and a small

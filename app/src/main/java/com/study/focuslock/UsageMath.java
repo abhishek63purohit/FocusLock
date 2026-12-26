@@ -23,11 +23,17 @@ public final class UsageMath {
 
     public static final class Day {
         public final Map<String, Long> perApp = new HashMap<>();
+        public final long[] hours = new long[24];
         public int unlocks;
     }
 
     /** Events must be in time order. Anything still open is counted up to "end". */
     public static Day compute(List<Ev> events, long start, long end) {
+        return compute(events, start, end, java.util.Collections.<String>emptySet());
+    }
+
+    /** "start" is midnight. Packages in "skip" (home screen, system UI) are not counted. */
+    public static Day compute(List<Ev> events, long start, long end, java.util.Set<String> skip) {
         Day day = new Day();
         String pkg = null, cls = null;   // the one screen currently in front
         long since = 0;
@@ -38,31 +44,37 @@ public final class UsageMath {
                 day.unlocks++;
             } else if (e.type == RESUMED) {
                 seen = true;
-                add(day, pkg, e.time - since);
+                add(day, skip, pkg, since, e.time, start);
                 pkg = e.pkg;
                 cls = e.cls;
                 since = e.time;
             } else if (e.type == PAUSED || e.type == STOPPED) {
-                if (!seen && e.type == PAUSED) add(day, e.pkg, e.time - start);   // open since midnight
+                if (!seen && e.type == PAUSED) add(day, skip, e.pkg, start, e.time, start);   // open since midnight
                 seen = true;
                 if (pkg != null && pkg.equals(e.pkg) && same(cls, e.cls)) {
-                    add(day, pkg, e.time - since);
+                    add(day, skip, pkg, since, e.time, start);
                     pkg = null;
                 }
             } else if (e.type == SCREEN_OFF) {
-                add(day, pkg, e.time - since);
+                add(day, skip, pkg, since, e.time, start);
                 pkg = null;
             }
         }
-        add(day, pkg, end - since);
+        add(day, skip, pkg, since, end, start);
         return day;
     }
 
     private static boolean same(String a, String b) { return a == null ? b == null : a.equals(b); }
 
-    private static void add(Day day, String pkg, long ms) {
-        if (pkg == null || ms <= 0) return;
+    private static void add(Day day, java.util.Set<String> skip, String pkg, long from, long to, long midnight) {
+        if (pkg == null || to <= from || skip.contains(pkg)) return;
         Long old = day.perApp.get(pkg);
-        day.perApp.put(pkg, (old == null ? 0 : old) + ms);
+        day.perApp.put(pkg, (old == null ? 0 : old) + to - from);
+        while (from < to) {
+            int hour = (int) Math.min(23, (from - midnight) / 3_600_000L);
+            long next = hour == 23 ? to : Math.min(to, midnight + (hour + 1) * 3_600_000L);
+            day.hours[hour] += next - from;
+            from = next;
+        }
     }
 }

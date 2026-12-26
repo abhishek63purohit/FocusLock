@@ -1,5 +1,6 @@
 package com.study.focuslock;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
@@ -8,6 +9,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -15,53 +17,80 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.Set;
 
-/** The look of the app: colours, cards, buttons and small animations. */
+/** The design system: colours, type, cards, controls and small animations. */
 final class Ui {
-    static final int BACKGROUND = 0xFF0B0F17, CARD = 0xFF182131, TEXT = 0xFFF4F7FB, MUTED = 0xFF93A1B8,
-            ACCENT = 0xFF4F7CFF, GOOD = 0xFF22C58B, BAD = 0xFFE5534B, WARN = 0xFFE08A1E, PURPLE = 0xFF8B5CF6;
+    static final int BACKGROUND = 0xFF0B0F17, CARD = 0xFF151D2C, RAISED = 0xFF222E44, LINE = 0x1FFFFFFF,
+            TEXT = 0xFFF4F7FB, MUTED = 0xFF93A1B8, ACCENT = 0xFF4F7CFF, GOOD = 0xFF22C58B, BAD = 0xFFE5534B,
+            WARN = 0xFFE08A1E, PURPLE = 0xFF8B5CF6;
+    /** Chart colours, checked to stay apart for colour-blind eyes. */
+    static final int PRODUCTIVE = 0xFF3987E5, DISTRACTING = 0xFFE76624, NEUTRAL = 0xFF64748B;
 
     interface AppTap { void tap(String pkg); }
+    interface Pick { void pick(int value); }
 
     static int dp(Context c, int v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
+
+    // ---------------- colours ----------------
 
     static int stateColor(Session s) {
         if (s.emergency) return WARN;
         if (s.inBreak) return GOOD;
-        if (s.paused) return 0xFF64748B;
+        if (s.paused) return NEUTRAL;
         return s.strict ? PURPLE : ACCENT;
     }
 
+    static int alpha(int color, int alpha) { return (color & 0x00FFFFFF) | (alpha << 24); }
+
+    /** An opaque blend: "share" of the colour over the background. */
+    static int mix(int color, int under, float share) {
+        int out = 0xFF000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int v = (int) (((color >> shift) & 255) * share + ((under >> shift) & 255) * (1 - share));
+            out |= v << shift;
+        }
+        return out;
+    }
+
     static int lighten(int color) {
-        int r = Math.min(255, ((color >> 16) & 255) + 70);
-        int g = Math.min(255, ((color >> 8) & 255) + 70);
-        int b = Math.min(255, (color & 255) + 70);
+        int r = Math.min(255, ((color >> 16) & 255) + 60);
+        int g = Math.min(255, ((color >> 8) & 255) + 60);
+        int b = Math.min(255, (color & 255) + 60);
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     /** Dark background with a soft glow of the current colour at the top. */
     static GradientDrawable backdrop(int color) {
-        int top = 0xFF000000 | ((((color >> 16) & 255) / 4) << 16) | ((((color >> 8) & 255) / 4) << 8)
-                | ((color & 255) / 4 + 10);
-        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, BACKGROUND, BACKGROUND});
+        int top = 0xFF000000 | ((((color >> 16) & 255) / 5) << 16) | ((((color >> 8) & 255) / 5) << 8)
+                | ((color & 255) / 5 + 12);
+        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{top, BACKGROUND, BACKGROUND, BACKGROUND});
     }
 
-    private static GradientDrawable round(Context c, int color, int radius) {
+    static GradientDrawable round(Context c, int color, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(c, radius));
         return d;
     }
 
-    static Drawable pill(Context c, int color) {
+    static GradientDrawable outline(Context c, int fill, int stroke, int radius) {
+        GradientDrawable d = round(c, fill, radius);
+        d.setStroke(dp(c, 1), stroke);
+        return d;
+    }
+
+    static GradientDrawable pill(Context c, int color) {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{color, lighten(color)});
         d.setCornerRadius(dp(c, 40));
         return d;
     }
 
-    private static Drawable touch(Context c, int color) {
-        return new RippleDrawable(ColorStateList.valueOf(0x55FFFFFF), round(c, color, 16), null);
+    private static Drawable ripple(Drawable content) {
+        return new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), content, null);
     }
+
+    // ---------------- layout ----------------
 
     static LinearLayout column(Context c) {
         LinearLayout l = new LinearLayout(c);
@@ -69,30 +98,40 @@ final class Ui {
         return l;
     }
 
-    static LinearLayout page(Context c) {
-        LinearLayout l = column(c);
-        l.setPadding(dp(c, 18), dp(c, 40), dp(c, 18), dp(c, 28));
+    static LinearLayout line(Context c) {
+        LinearLayout l = new LinearLayout(c);
+        l.setGravity(Gravity.CENTER_VERTICAL);
         return l;
     }
 
     static LinearLayout card(Context c) {
         LinearLayout l = column(c);
-        l.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 16));
-        l.setBackground(round(c, CARD, 22));
+        l.setPadding(dp(c, 18), dp(c, 16), dp(c, 18), dp(c, 18));
+        l.setBackground(outline(c, CARD, LINE, 24));
         return l;
     }
 
-    /** Adds a view with a gap above it. */
-    static void add(LinearLayout parent, View child) {
+    static void add(LinearLayout parent, View child) { add(parent, child, 12); }
+
+    /** Adds a full-width view with a gap above it. */
+    static void add(LinearLayout parent, View child, int gap) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(parent.getContext(), 12);
+        lp.topMargin = dp(parent.getContext(), gap);
         parent.addView(child, lp);
     }
 
+    static LinearLayout.LayoutParams fixed(Context c, int width, int height) {
+        return new LinearLayout.LayoutParams(dp(c, width), dp(c, height));
+    }
+
+    static LinearLayout.LayoutParams grow() {
+        return new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+    }
+
     static LinearLayout.LayoutParams weight(Context c) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
-        lp.leftMargin = lp.rightMargin = dp(c, 3);
+        LinearLayout.LayoutParams lp = grow();
+        lp.leftMargin = lp.rightMargin = dp(c, 4);
         return lp;
     }
 
@@ -102,88 +141,153 @@ final class Ui {
         return l;
     }
 
+    // ---------------- text ----------------
+
     static TextView text(Context c, String s, int sp, int color) {
         TextView t = new TextView(c);
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(color);
-        t.setPadding(0, dp(c, 4), 0, dp(c, 4));
+        t.setPadding(0, dp(c, 2), 0, dp(c, 2));
         return t;
     }
 
-    static TextView heading(Context c, String s) {
-        TextView t = text(c, s, 18, TEXT);
+    static TextView bold(Context c, String s, int sp, int color) {
+        TextView t = text(c, s, sp, color);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;
     }
 
-    static TextView button(Context c, String s, int color, final Runnable action) {
-        TextView b = text(c, s, 15, TEXT);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(c, 10), dp(c, 14), dp(c, 10), dp(c, 14));
-        b.setBackground(touch(c, color));
-        b.setClickable(true);
-        b.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { action.run(); }
+    static TextView heading(Context c, String s) { return bold(c, s, 16, TEXT); }
+
+    static TextView centered(TextView t) {
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    // ---------------- controls ----------------
+
+    /** Buttons shrink a little while pressed. */
+    static void springy(View v) {
+        v.setOnTouchListener((view, e) -> {
+            if (e.getAction() == MotionEvent.ACTION_DOWN) view.animate().scaleX(0.96f).scaleY(0.96f).setDuration(80).start();
+            else if (e.getAction() == MotionEvent.ACTION_UP || e.getAction() == MotionEvent.ACTION_CANCEL) {
+                view.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+            }
+            return false;
         });
+    }
+
+    private static TextView clickable(Context c, String s, int sp, int color, Drawable back, Runnable action) {
+        TextView b = centered(bold(c, s, sp, color));
+        b.setPadding(dp(c, 14), dp(c, 13), dp(c, 14), dp(c, 13));
+        b.setBackground(ripple(back));
+        b.setOnClickListener(v -> action.run());
+        springy(b);
         return b;
     }
 
-    static void paint(TextView button, int color) { button.setBackground(touch(button.getContext(), color)); }
-
-    static EditText number(Context c, String value) {
-        EditText e = new EditText(c);
-        e.setInputType(InputType.TYPE_CLASS_NUMBER);
-        e.setText(value);
-        e.setTextColor(TEXT);
-        e.setTextSize(22);
-        e.setGravity(Gravity.CENTER);
-        return e;
+    /** The one main action on a screen. */
+    static TextView primary(Context c, String s, int color, Runnable action) {
+        TextView b = clickable(c, s, 17, TEXT, pill(c, color), action);
+        b.setPadding(dp(c, 16), dp(c, 17), dp(c, 16), dp(c, 17));
+        return b;
     }
 
-    /** A labelled number box, for putting several side by side. */
-    static LinearLayout field(Context c, String label, EditText box) {
-        LinearLayout l = column(c);
-        TextView t = text(c, label, 12, MUTED);
-        t.setGravity(Gravity.CENTER);
-        l.addView(t);
-        l.addView(box);
-        return l;
+    static TextView button(Context c, String s, int color, Runnable action) {
+        return clickable(c, s, 14, TEXT, round(c, color, 16), action);
     }
 
-    /** App icons, four to a row. */
-    static LinearLayout appGrid(Context c, Set<String> packages, final AppTap tap) {
-        LinearLayout grid = column(c);
-        LinearLayout row = null;
-        int count = 0;
-        for (final String pkg : Apps.selectable(c)) {
-            if (!packages.contains(pkg)) continue;
-            if (count % 4 == 0) {
-                row = new LinearLayout(c);
-                grid.addView(row);
-            }
-            LinearLayout cell = column(c);
-            cell.setGravity(Gravity.CENTER);
-            cell.setPadding(0, dp(c, 10), 0, dp(c, 6));
-            cell.addView(icon(c, pkg), new LinearLayout.LayoutParams(dp(c, 48), dp(c, 48)));
-            TextView name = text(c, Apps.label(c, pkg), 11, MUTED);
-            name.setSingleLine(true);
-            name.setGravity(Gravity.CENTER);
-            cell.addView(name);
-            cell.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { tap.tap(pkg); }
+    /** A quiet, outlined button for secondary and destructive actions. */
+    static TextView ghost(Context c, String s, int color, Runnable action) {
+        return clickable(c, s, 14, color, outline(c, 0x00000000, alpha(color, 0x66), 16), action);
+    }
+
+    static TextView chip(Context c, String s, boolean selected, int color, Runnable action) {
+        TextView b = clickable(c, s, 13, selected ? TEXT : MUTED,
+                selected ? outline(c, alpha(color, 0x40), color, 14) : outline(c, BACKGROUND, LINE, 14), action);
+        b.setPadding(dp(c, 6), dp(c, 11), dp(c, 6), dp(c, 11));
+        return b;
+    }
+
+    /** A row of joined options; one is selected. */
+    static LinearLayout segmented(Context c, String[] names, int selected, int color, Pick pick) {
+        LinearLayout bar = new LinearLayout(c);
+        bar.setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4));
+        bar.setBackground(round(c, BACKGROUND, 18));
+        final TextView[] parts = new TextView[names.length];
+        for (int i = 0; i < names.length; i++) {
+            final int index = i;
+            parts[i] = centered(bold(c, names[i], 13, i == selected ? TEXT : MUTED));
+            parts[i].setPadding(dp(c, 4), dp(c, 10), dp(c, 4), dp(c, 10));
+            parts[i].setBackground(round(c, i == selected ? color : 0x00000000, 14));
+            parts[i].setOnClickListener(v -> {
+                for (int j = 0; j < parts.length; j++) {
+                    parts[j].setTextColor(j == index ? TEXT : MUTED);
+                    parts[j].setBackground(round(c, j == index ? color : 0x00000000, 14));
+                }
+                pick.pick(index);
             });
-            row.addView(cell, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            count++;
+            bar.addView(parts[i], grow());
         }
-        while (row != null && count % 4 != 0) {
-            row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
-            count++;
-        }
-        if (count == 0) grid.addView(text(c, "No apps selected. Choose them before the next session.", 13, MUTED));
-        return grid;
+        return bar;
     }
+
+    /** Label on the left, minus / value / plus on the right. Tap the value to type it. */
+    static LinearLayout stepper(Context c, String label, String unit, int value, int min, int max, int step,
+                                Pick pick) {
+        LinearLayout row = line(c);
+        row.addView(text(c, label, 15, TEXT), grow());
+        TextView minus = round(c, "−", () -> pick.pick(Math.max(min, value - step)));
+        TextView plus = round(c, "+", () -> pick.pick(Math.min(max, value + step)));
+        TextView number = centered(bold(c, value + unit, 18, TEXT));
+        number.setOnClickListener(v -> type(c, label, value, min, max, pick));
+        row.addView(minus, fixed(c, 40, 40));
+        row.addView(number, new LinearLayout.LayoutParams(dp(c, 84), LinearLayout.LayoutParams.WRAP_CONTENT));
+        row.addView(plus, fixed(c, 40, 40));
+        row.setPadding(0, dp(c, 6), 0, dp(c, 6));
+        return row;
+    }
+
+    private static TextView round(Context c, String s, Runnable action) {
+        TextView b = clickable(c, s, 20, TEXT, round(c, RAISED, 20), action);
+        b.setPadding(0, 0, 0, 0);
+        return b;
+    }
+
+    private static void type(Context c, String label, int value, int min, int max, Pick pick) {
+        EditText box = new EditText(c);
+        box.setInputType(InputType.TYPE_CLASS_NUMBER);
+        box.setText(String.valueOf(value));
+        box.setGravity(Gravity.CENTER);
+        new AlertDialog.Builder(c).setTitle(label + " (" + min + " to " + max + ")").setView(box)
+                .setPositiveButton("OK", (d, w) -> {
+                    try {
+                        pick.pick(Math.max(min, Math.min(max, Integer.parseInt(box.getText().toString().trim()))));
+                    } catch (NumberFormatException ignored) {
+                        // keep the old value
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    /** A short coloured label, e.g. STRICT. */
+    static TextView tag(Context c, String s, int color) {
+        TextView t = bold(c, s, 11, lighten(color));
+        t.setPadding(dp(c, 9), dp(c, 3), dp(c, 9), dp(c, 3));
+        t.setBackground(round(c, alpha(color, 0x33), 10));
+        return t;
+    }
+
+    /** An icon on a soft coloured square. */
+    static IconView badge(Context c, int shape, int color) {
+        IconView icon = new IconView(c, shape, lighten(color));
+        icon.setBackground(round(c, alpha(color, 0x33), 14));
+        return icon;
+    }
+
+    // ---------------- apps ----------------
 
     static ImageView icon(Context c, String pkg) {
         ImageView image = new ImageView(c);
@@ -195,13 +299,47 @@ final class Ui {
         return image;
     }
 
+    /** App icons, four to a row. */
+    static LinearLayout appGrid(Context c, Set<String> packages, AppTap tap) {
+        LinearLayout grid = column(c);
+        LinearLayout row = null;
+        int count = 0;
+        for (final String pkg : Apps.selectable(c)) {
+            if (!packages.contains(pkg)) continue;
+            if (count % 4 == 0) {
+                row = new LinearLayout(c);
+                grid.addView(row);
+            }
+            LinearLayout cell = column(c);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(dp(c, 2), dp(c, 10), dp(c, 2), dp(c, 6));
+            cell.addView(icon(c, pkg), fixed(c, 52, 52));
+            TextView name = centered(text(c, Apps.label(c, pkg), 11, MUTED));
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            cell.addView(name);
+            cell.setOnClickListener(v -> tap.tap(pkg));
+            springy(cell);
+            row.addView(cell, grow());
+            count++;
+        }
+        while (row != null && count % 4 != 0) {
+            row.addView(new View(c), new LinearLayout.LayoutParams(0, 1, 1));
+            count++;
+        }
+        if (count == 0) grid.addView(text(c, "No apps selected. Choose them on the Apps tab before a session.", 13, MUTED));
+        return grid;
+    }
+
+    // ---------------- motion and formatting ----------------
+
     /** Cards slide up one after another. */
     static void enter(LinearLayout page) {
         for (int i = 0; i < page.getChildCount(); i++) {
             View v = page.getChildAt(i);
             v.setAlpha(0f);
-            v.setTranslationY(dp(page.getContext(), 24));
-            v.animate().alpha(1f).translationY(0).setStartDelay(i * 40L).setDuration(260).start();
+            v.setTranslationY(dp(page.getContext(), 20));
+            v.animate().alpha(1f).translationY(0).setStartDelay(Math.min(i, 8) * 35L).setDuration(260).start();
         }
     }
 

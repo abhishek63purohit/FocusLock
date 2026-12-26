@@ -123,6 +123,7 @@ final class Apps {
         if (chosen != 99) return chosen;
         if (pkg.equals("com.google.android.youtube") || pkg.equals("com.instagram.android")
                 || pkg.equals("com.snapchat.android") || pkg.equals("com.facebook.katana")) return DISTRACTING;
+        if (Store.allowed(c).contains(pkg)) return PRODUCTIVE;
         try {
             int cat = c.getPackageManager().getApplicationInfo(pkg, 0).category;
             if (cat == ApplicationInfo.CATEGORY_GAME || cat == ApplicationInfo.CATEGORY_SOCIAL

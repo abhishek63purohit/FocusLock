@@ -49,15 +49,16 @@ final class LockOverlay {
         if (view != null) return;
         target = null;
         automatic = blocked;
-        LinearLayout box = Ui.page(service);
+        LinearLayout box = page();
 
+        box.addView(Ui.centered(Ui.bold(service, "Stay with it", 22, Ui.TEXT)));
         ring = new RingView(service);
-        box.addView(ring);
+        Ui.add(box, ring, 4);
         state = Ui.text(service, "", 14, Ui.MUTED);
         state.setGravity(Gravity.CENTER);
         box.addView(state);
 
-        emergency = Ui.button(service, "", Ui.WARN, new Runnable() {
+        emergency = Ui.primary(service, "", Ui.WARN, new Runnable() {
             public void run() {
                 boolean starting = !Engine.sync(service).emergency;
                 Engine.toggleEmergency(service);
@@ -77,24 +78,24 @@ final class LockOverlay {
         }));
         Ui.add(box, apps);
 
-        Ui.add(box, Ui.button(service, "Go to home screen", Ui.ACCENT, new Runnable() {
+        Ui.add(box, Ui.primary(service, "Go to home screen", Ui.ACCENT, new Runnable() {
             public void run() { service.showHome(); }
         }));
         addRow = Ui.row(service, add(5), add(15));
-        pause = Ui.button(service, "Pause", Ui.CARD, new Runnable() {
+        pause = Ui.button(service, "Pause", Ui.RAISED, new Runnable() {
             public void run() { Engine.pauseOrResume(service); refresh(); }
         });
         addRow.addView(pause, Ui.weight(service));
         Ui.add(box, addRow);
-        stop = Ui.button(service, "Stop session", Ui.BAD, new Runnable() {
+        stop = Ui.ghost(service, "Stop session", Ui.BAD, new Runnable() {
             public void run() { Engine.stop(service); hide(); }
         });
         Ui.add(box, stop);
         Ui.add(box, Ui.row(service,
-                Ui.button(service, "Phone", Ui.CARD, new Runnable() {
+                Ui.ghost(service, "Phone", Ui.MUTED, new Runnable() {
                     public void run() { service.open(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:"))); }
                 }),
-                Ui.button(service, "Open FocusLock", Ui.CARD, new Runnable() {
+                Ui.ghost(service, "Open FocusLock", Ui.MUTED, new Runnable() {
                     public void run() { service.open(new Intent(service, MainActivity.class)); }
                 })));
         attach(box);
@@ -106,7 +107,12 @@ final class LockOverlay {
         automatic = true;
         Rule r = Rules.get(service, what);
         if (r == null) return;
-        LinearLayout box = Ui.page(service);
+        LinearLayout box = page();
+        box.addView(new View(service), Ui.fixed(service, 1, 80));
+        LinearLayout holder = Ui.column(service);
+        holder.setGravity(Gravity.CENTER_HORIZONTAL);
+        holder.addView(Ui.badge(service, IconView.HOURGLASS, Ui.BAD), Ui.fixed(service, 72, 72));
+        Ui.add(box, holder, 0);
         TextView title = Ui.text(service, Apps.targetName(service, what), 30, Ui.TEXT);
         title.setGravity(Gravity.CENTER);
         TextView why = Ui.text(service, (r.limitMs == 0 ? "Blocked completely." : "Today's limit is used up.")
@@ -116,7 +122,7 @@ final class LockOverlay {
         box.addView(title);
         box.addView(why);
         if (r.passesLeft() > 0) {
-            Ui.add(box, Ui.button(service, "Emergency pass: " + (r.passMs / Session.MINUTE) + " min  ("
+            Ui.add(box, Ui.primary(service, "Emergency pass: " + (r.passMs / Session.MINUTE) + " min  ("
                     + r.passesLeft() + " left today)", Ui.WARN, new Runnable() {
                 public void run() {
                     if (!Rules.usePass(service, what)) return;
@@ -127,14 +133,20 @@ final class LockOverlay {
                 }
             }));
         }
-        Ui.add(box, Ui.button(service, "Go to home screen", Ui.ACCENT, new Runnable() {
+        Ui.add(box, Ui.button(service, "Go to home screen", Ui.RAISED, new Runnable() {
             public void run() { service.showHome(); }
         }));
         attach(box);
     }
 
+    private LinearLayout page() {
+        LinearLayout box = Ui.column(service);
+        box.setPadding(Ui.dp(service, 18), Ui.dp(service, 44), Ui.dp(service, 18), Ui.dp(service, 28));
+        return box;
+    }
+
     private TextView add(final int minutes) {
-        return Ui.button(service, "+" + minutes + " min", Ui.CARD, new Runnable() {
+        return Ui.button(service, "+" + minutes + " min", Ui.RAISED, new Runnable() {
             public void run() { Engine.addMinutes(service, minutes); refresh(); }
         });
     }
