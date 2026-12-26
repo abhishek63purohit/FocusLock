@@ -119,6 +119,13 @@ final class AppsPage extends Page {
                 a.render();
             }), 4);
         }
+        final String screen = Store.prefs(a).getString("screen", null);
+        if (screen != null) Ui.add(card, Ui.button(a, "Copy YouTube screen report", Ui.ACCENT, () -> {
+            android.content.ClipboardManager board = (android.content.ClipboardManager)
+                    a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            board.setPrimaryClip(android.content.ClipData.newPlainText("screen", screen));
+            a.toast("Copied");
+        }), 8);
         if (locked) return card;
         final EditText input = new EditText(a);
         input.setHint("@PW-JEEWallah");

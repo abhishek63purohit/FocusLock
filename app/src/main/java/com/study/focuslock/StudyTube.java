@@ -21,7 +21,8 @@ final class StudyTube {
     private static final Pattern HANDLE = Pattern.compile("@[\\p{L}\\p{M}\\p{N}._-]+");
 
     private final AccessibilityService service;
-    private boolean approved;
+    private boolean approved, blocked;
+    private long lastPause;
     private long unknownSince, lastAction;
 
     StudyTube(AccessibilityService service) { this.service = service; }
@@ -49,22 +50,32 @@ final class StudyTube {
             String text = (n.getText() + " " + n.getContentDescription()).toLowerCase(Locale.ROOT);
             if (id.endsWith(":id/watch_player") || text.contains("like this video")) watching = true;
             if (text.contains("close miniplayer")) closeMini = n;
-            if (!text.contains("views") && !text.contains("watching")) continue;
+            if (id.contains("miniplayer_close") || id.contains("floaty_close")) closeMini = n;
             Matcher m = HANDLE.matcher(text);
-            if (m.find()) {
+            boolean channelLine = text.contains("views") || text.contains("watching");
+            while (m.find()) {
                 if (wanted.contains(m.group())) good = true;
-                else other = true;
+                else if (channelLine) other = true;
+            }
+            // The Subscribe button names the channel, e.g. "Subscribe to JEE Wallah."
+            if (text.contains("subscribe to ") || text.contains("unsubscribe from ")) {
+                String spoken = plain(text);
+                for (String w : wanted) if (spoken.contains(plain(w.replaceFirst("^@(pw-)?", "")))) good = true;
             }
         }
         long now = Engine.now();
-        if (good) {
+        if (good && (watching || !blocked)) {
+            blocked = false;
             approved = true;
             unknownSince = 0;
             return;
         }
         if (!watching && !other) {
             // Browsing or searching. A video that was not approved must not keep playing in the corner.
-            if (!approved && closeMini != null) closeMini.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            if (blocked) {
+                pause();   // the blocked video may still be in the miniplayer
+                if (closeMini != null) closeMini.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            }
             approved = false;
             unknownSince = 0;
             return;
@@ -73,12 +84,42 @@ final class StudyTube {
         else if (approved) return;   // full screen or comments hide the channel line
         else {
             if (unknownSince == 0) unknownSince = now;
-            if (now - unknownSince < 4000) return;
+            if (now - unknownSince < 6000) return;
         }
+        blocked = true;
+        pause();
         if (now - lastAction < 1500) return;
         lastAction = now;
+        remember(nodes);
         service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
         Toast.makeText(service, "Not a study channel", Toast.LENGTH_SHORT).show();
+    }
+
+    private static String plain(String s) {
+        return s.replaceAll("[^\\p{L}\\p{M}\\p{N}]", "");
+    }
+
+    private void pause() {
+        if (Engine.now() - lastPause < 700) return;
+        lastPause = Engine.now();
+        android.media.AudioManager audio =
+                (android.media.AudioManager) service.getSystemService(Context.AUDIO_SERVICE);
+        audio.dispatchMediaKeyEvent(new android.view.KeyEvent(
+                android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
+        audio.dispatchMediaKeyEvent(new android.view.KeyEvent(
+                android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
+    }
+
+    /** Keeps what was readable on the blocked screen, to repair detection. */
+    private void remember(List<AccessibilityNodeInfo> nodes) {
+        StringBuilder out = new StringBuilder();
+        for (AccessibilityNodeInfo n : nodes) {
+            if (n.getText() == null && n.getContentDescription() == null && n.getViewIdResourceName() == null) continue;
+            out.append(n.getViewIdResourceName()).append(" | ").append(n.getText())
+                    .append(" | ").append(n.getContentDescription()).append('\n');
+            if (out.length() > 6000) break;
+        }
+        Store.prefs(service).edit().putString("screen", out.toString()).apply();
     }
 
     private static void collect(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> out, int depth) {
