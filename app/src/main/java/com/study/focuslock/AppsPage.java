@@ -31,6 +31,8 @@ final class AppsPage extends Page {
         feeds.addView(Ui.text(a, "To block them outside sessions too, add a limit.", 12, Ui.MUTED));
         Ui.add(page, feeds, 14);
 
+        Ui.add(page, channels(locked));
+
         final Set<String> allowed = Store.allowed(a);
         List<String> apps = Apps.selectable(a);
         LinearLayout list = Ui.card(a);
@@ -101,6 +103,42 @@ final class AppsPage extends Page {
             }
         });
         Ui.add(page, list);
+    }
+
+    private View channels(boolean locked) {
+        LinearLayout card = Ui.card(a);
+        card.addView(Ui.heading(a, "YouTube study channels"));
+        card.addView(Ui.text(a, "In a strict session only these can play. Shorts are blocked.", 12, Ui.MUTED));
+        final Set<String> set = StudyTube.channels(a);
+        for (final String handle : new java.util.TreeSet<>(set)) {
+            Ui.add(card, Ui.text(a, handle, 15, Ui.TEXT), 10);
+            if (!locked) Ui.add(card, Ui.ghost(a, "Remove " + handle, Ui.BAD, () -> {
+                if (Engine.sync(a).active) return;
+                set.remove(handle);
+                StudyTube.setChannels(a, set);
+                a.render();
+            }), 4);
+        }
+        if (locked) return card;
+        final EditText input = new EditText(a);
+        input.setHint("@PW-JEEWallah");
+        input.setSingleLine(true);
+        input.setTextColor(Ui.TEXT);
+        input.setHintTextColor(Ui.MUTED);
+        Ui.add(card, input, 10);
+        Ui.add(card, Ui.button(a, "Add channel", Ui.ACCENT, () -> {
+            if (Engine.sync(a).active) return;
+            String h = input.getText().toString().trim().toLowerCase(Locale.ROOT);
+            if (h.startsWith("@")) h = h.substring(1);
+            if (h.isEmpty() || h.contains(" ")) {
+                a.toast("Type the @handle, without spaces");
+                return;
+            }
+            set.add("@" + h);
+            StudyTube.setChannels(a, set);
+            a.render();
+        }), 8);
+        return card;
     }
 
     private View feed(String label, String key, boolean locked) {

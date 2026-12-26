@@ -23,6 +23,7 @@ public class BlockerService extends AccessibilityService {
     private LockOverlay panel;
     private Bubble bubble;
     private FeedBlocker feeds;
+    private StudyTube study;
     private Set<String> essentials, launchers;
     private long graceUntil, lastHome, lastFeedCheck, lastTick, lastBackOut;
 
@@ -49,6 +50,7 @@ public class BlockerService extends AccessibilityService {
         panel = new LockOverlay(this);
         bubble = new Bubble(this);
         feeds = new FeedBlocker(this);
+        study = new StudyTube(this);
         essentials = Apps.essentials(this);
         launchers = Apps.launchers(this);
         handler.removeCallbacks(tick);
@@ -143,6 +145,7 @@ public class BlockerService extends AccessibilityService {
         // 3. Focus session: only the selected apps. The home screen stays usable.
         if (s.locksApps()) {
             Set<String> allowed = Store.allowed(this);
+            if (StudyTube.on(this, s)) allowed.add(FeedBlocker.YOUTUBE);
             boolean bad = s.strict && splitScreen();
             for (String pkg : front.keySet()) {
                 if (essentials.contains(pkg) || launchers.contains(pkg)) continue;
@@ -168,7 +171,14 @@ public class BlockerService extends AccessibilityService {
             }
             if (passed > 0) Rules.use(this, rule, passed);
         }
-        // 5. Short-video feeds.
+        // 5. Study mode: in YouTube only the chosen channels, and never Shorts.
+        AccessibilityNodeInfo tube = front.get(FeedBlocker.YOUTUBE);
+        if (tube != null && StudyTube.on(this, s)) {
+            if (feeds.detect(FeedBlocker.YOUTUBE, tube) != null) feeds.leave();
+            else study.check(tube);
+            return;
+        }
+        // 6. Short-video feeds.
         for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
             String feed = feeds.detect(app.getKey(), app.getValue());
             if (feed == null) continue;
