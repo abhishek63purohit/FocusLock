@@ -1,8 +1,6 @@
 package com.study.focuslock;
 
 import android.app.admin.DevicePolicyManager;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -56,20 +54,6 @@ final class SetupPage extends Page {
                 dpm.removeActiveAdmin(admin);
                 a.handler.postDelayed(a::render, 700);
             }), 16);
-        }
-        final String crash = Store.prefs(a).getString("crash", null);
-        if (crash != null) {
-            LinearLayout card = Ui.card(a);
-            card.addView(Ui.heading(a, "The app crashed earlier"));
-            card.addView(Ui.text(a, "Copy the report and send it to whoever fixes the app.", 14, Ui.MUTED));
-            Ui.add(card, Ui.button(a, "Copy report", Ui.ACCENT, () -> {
-                ClipboardManager board = (ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
-                board.setPrimaryClip(ClipData.newPlainText("crash", crash));
-                Store.prefs(a).edit().remove("crash").apply();
-                a.toast("Copied");
-                a.render();
-            }));
-            Ui.add(page, card);
         }
     }
 

@@ -67,9 +67,9 @@ final class Rules {
 
     /** Also counts Android's own record of today, so time is not lost when MIUI stops the service. */
     private static void syncUsage(Context c, Rule r, long now) {
-        if (r.target.startsWith("feed:") || day(now) != day(System.currentTimeMillis())) return;
+        if (r.target.startsWith("feed:") || r.usedMs >= r.limitMs || day(now) != day(System.currentTimeMillis())) return;
         Long last = checked.get(r.target);
-        if (last != null && Engine.now() - last < 10_000) return;
+        if (last != null && Engine.now() - last < 60_000) return;
         checked.put(r.target, Engine.now());
         android.app.usage.UsageStatsManager usm = (android.app.usage.UsageStatsManager)
                 c.getSystemService(Context.USAGE_STATS_SERVICE);

@@ -119,21 +119,7 @@ final class AppsPage extends Page {
                 a.render();
             }), 4);
         }
-        final String screen = Store.prefs(a).getString("screen", null);
-        if (screen != null) Ui.add(card, Ui.button(a, "Copy YouTube screen report", Ui.ACCENT, () -> {
-            android.content.ClipboardManager board = (android.content.ClipboardManager)
-                    a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
-            board.setPrimaryClip(android.content.ClipData.newPlainText("screen", screen));
-            a.toast("Copied");
-        }), 8);
         if (locked) return card;
-        final String last = Store.prefs(a).getString("last_channel", null);
-        if (last != null && !set.contains(last)) Ui.add(card, Ui.button(a, "Add " + last, Ui.ACCENT, () -> {
-            if (Engine.sync(a).active) return;
-            set.add(last);
-            StudyTube.setChannels(a, set);
-            a.render();
-        }), 10);
         final EditText input = new EditText(a);
         input.setHint("@PW-JEEWallah");
         input.setSingleLine(true);

@@ -35,7 +35,8 @@ public class BlockerService extends AccessibilityService {
             lastTick = now;
             enforce(passed);
             panel.refresh();
-            handler.postDelayed(this, 1000);
+            boolean awake = ((PowerManager) getSystemService(Context.POWER_SERVICE)).isInteractive();
+            handler.postDelayed(this, awake ? 1000 : 5000);
         }
     };
 
@@ -52,6 +53,7 @@ public class BlockerService extends AccessibilityService {
         feeds = new FeedBlocker(this);
         study = new StudyTube(this);
         essentials = Apps.essentials(this);
+        Store.prefs(this).edit().remove("screen").remove("last_channel").apply();   // from older versions
         launchers = Apps.launchers(this);
         handler.removeCallbacks(tick);
         handler.post(tick);
@@ -76,10 +78,16 @@ public class BlockerService extends AccessibilityService {
             handler.removeCallbacks(recheck);
             handler.postDelayed(recheck, 400);
             handler.postDelayed(recheck, 1000);
-        } else if (Engine.now() - lastFeedCheck > 250) {
+        } else if (pkg != null && watchesContent(pkg.toString()) && Engine.now() - lastFeedCheck > 500) {
             lastFeedCheck = Engine.now();
             enforce(0);
         }
+    }
+
+    private static boolean watchesContent(String pkg) {
+        return pkg.equals(FeedBlocker.YOUTUBE) || pkg.equals(FeedBlocker.INSTAGRAM)
+                || pkg.equals(FeedBlocker.SNAPCHAT) || pkg.equals("com.android.chrome")
+                || Apps.PROTECTED.contains(pkg);
     }
 
     private void enforce(long passed) {
@@ -108,6 +116,8 @@ public class BlockerService extends AccessibilityService {
             return;
         }
         if (Engine.now() < graceUntil) return;
+
+        if (!s.active && Rules.all(this).isEmpty()) return;
 
         Map<String, AccessibilityNodeInfo> front = frontApps();
 
@@ -170,9 +180,6 @@ public class BlockerService extends AccessibilityService {
                 return;
             }
             if (passed > 0) Rules.use(this, rule, passed);
-        }
-        if (passed > 0 && !s.active && front.containsKey(FeedBlocker.YOUTUBE)) {
-            StudyTube.noteChannel(this, front.get(FeedBlocker.YOUTUBE));
         }
         // 5. Study mode: in YouTube only the chosen channels, and never Shorts.
         AccessibilityNodeInfo tube = front.get(FeedBlocker.YOUTUBE);

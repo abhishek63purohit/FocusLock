@@ -10,8 +10,8 @@ android {
         applicationId 'com.study.focuslock'
         minSdk 29          // Android 10, what the Redmi Note 9 shipped with
         targetSdk 31       // Android 12, its last update
-        versionCode 3
-        versionName '3.0'
+        versionCode 4
+        versionName '4.0'
     }
 
     // A fixed key for personal builds, so a new APK installs over the old one.
@@ -24,6 +24,12 @@ android {
         }
     }
 
+    buildTypes {
+        release {
+            signingConfig signingConfigs.debug   // same key as before, so it installs over the old app
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
@@ -31,5 +37,6 @@ android {
 
     lint {
         abortOnError false
+        checkReleaseBuilds false
     }
 }

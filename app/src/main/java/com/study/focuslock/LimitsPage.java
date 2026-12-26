@@ -12,8 +12,8 @@ import java.util.Set;
 
 final class LimitsPage extends Page {
     private static final long DAY = 24 * 60 * Session.MINUTE;
-    private static final long[] LENGTHS = {10 * Session.MINUTE, DAY, 3 * DAY, 7 * DAY, 30 * DAY};
-    private static final String[] LENGTH_NAMES = {"10 min test", "1 day", "3 days", "7 days", "30 days"};
+    private static final long[] LENGTHS = {DAY, 3 * DAY, 7 * DAY, 30 * DAY};
+    private static final String[] LENGTH_NAMES = {"1 day", "3 days", "7 days", "30 days"};
 
     // the "new limit" form
     private boolean adding, daily, strict;
@@ -51,7 +51,7 @@ final class LimitsPage extends Page {
             target = null;
             daily = true;
             strict = false;
-            length = 1;
+            length = 0;
             minutes = 120;
             passes = 0;
             passMinutes = 5;

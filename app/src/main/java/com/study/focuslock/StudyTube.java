@@ -22,7 +22,7 @@ final class StudyTube {
     private final AccessibilityService service;
     private boolean approved, blocked;
     private long lastPause;
-    private long unknownSince, lastAction;
+    private long unknownSince, lastAction, lastCheck;
 
     StudyTube(AccessibilityService service) { this.service = service; }
 
@@ -38,23 +38,9 @@ final class StudyTube {
         return s.strict && s.locksApps() && !channels(c).isEmpty();
     }
 
-    /** Outside sessions: remembers the channel of the open video, so the Apps tab can offer to add it. */
-    static void noteChannel(Context c, AccessibilityNodeInfo root) {
-        List<AccessibilityNodeInfo> nodes = new ArrayList<>();
-        collect(root, nodes, 0);
-        boolean info = false;
-        String handle = null;
-        for (AccessibilityNodeInfo n : nodes) {
-            if (String.valueOf(n.getContentDescription()).toLowerCase(Locale.ROOT).contains("like this video")) info = true;
-            String line = String.valueOf(n.getText()).trim().toLowerCase(Locale.ROOT);
-            if (HANDLE.matcher(line).matches()) handle = line;
-        }
-        if (info && handle != null && !handle.equals(Store.prefs(c).getString("last_channel", null))) {
-            Store.prefs(c).edit().putString("last_channel", handle).apply();
-        }
-    }
-
     void check(AccessibilityNodeInfo root) {
+        if (Engine.now() - lastCheck < 800) return;
+        lastCheck = Engine.now();
         List<AccessibilityNodeInfo> nodes = new ArrayList<>();
         collect(root, nodes, 0);
         boolean watching = false, good = false, other = false;
@@ -106,7 +92,6 @@ final class StudyTube {
         pause();
         if (now - lastAction < 1500) return;
         lastAction = now;
-        remember(nodes);
         service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
         Toast.makeText(service, "Not a study channel", Toast.LENGTH_SHORT).show();
     }
@@ -120,18 +105,6 @@ final class StudyTube {
                 android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
         audio.dispatchMediaKeyEvent(new android.view.KeyEvent(
                 android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
-    }
-
-    /** Keeps what was readable on the blocked screen, to repair detection. */
-    private void remember(List<AccessibilityNodeInfo> nodes) {
-        StringBuilder out = new StringBuilder();
-        for (AccessibilityNodeInfo n : nodes) {
-            if (n.getText() == null && n.getContentDescription() == null && n.getViewIdResourceName() == null) continue;
-            out.append(n.getViewIdResourceName()).append(" | ").append(n.getText())
-                    .append(" | ").append(n.getContentDescription()).append('\n');
-            if (out.length() > 6000) break;
-        }
-        Store.prefs(service).edit().putString("screen", out.toString()).apply();
     }
 
     private static void collect(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> out, int depth) {
