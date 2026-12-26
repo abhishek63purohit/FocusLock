@@ -9,12 +9,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
  * Strict sessions: only videos from the chosen YouTube channels may play.
- * The channel is read from the "@handle ... views" line under the video, so YouTube must be
+ * The channel is read from the "@handle" line under the video, so YouTube must be
  * in English, and a YouTube update can break this. Main thread only.
  */
 final class StudyTube {
@@ -51,18 +50,19 @@ final class StudyTube {
             if (id.endsWith(":id/watch_player") || text.contains("like this video")) watching = true;
             if (text.contains("close miniplayer")) closeMini = n;
             if (id.contains("miniplayer_close") || id.contains("floaty_close")) closeMini = n;
-            Matcher m = HANDLE.matcher(text);
-            boolean channelLine = text.contains("views") || text.contains("watching");
-            while (m.find()) {
-                if (wanted.contains(m.group())) good = true;
-                else if (channelLine) other = true;
-            }
-            // The Subscribe button names the channel, e.g. "Subscribe to JEE Wallah."
-            if (text.contains("subscribe to ") || text.contains("unsubscribe from ")) {
-                String spoken = plain(text);
-                for (String w : wanted) if (spoken.contains(plain(w.replaceFirst("^@(pw-)?", "")))) good = true;
+            // Under the video, the channel's handle is a line of its own.
+            String line = String.valueOf(n.getText()).trim().toLowerCase(Locale.ROOT);
+            if (HANDLE.matcher(line).matches()) {
+                if (wanted.contains(line)) good = true;
+                else other = true;
             }
         }
+        // Handles count only beside the Like button, not in an open comments list.
+        boolean info = false;
+        for (AccessibilityNodeInfo n : nodes) {
+            if (String.valueOf(n.getContentDescription()).toLowerCase(Locale.ROOT).contains("like this video")) info = true;
+        }
+        if (!info) good = other = false;
         long now = Engine.now();
         if (good && (watching || !blocked)) {
             blocked = false;
@@ -93,10 +93,6 @@ final class StudyTube {
         remember(nodes);
         service.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
         Toast.makeText(service, "Not a study channel", Toast.LENGTH_SHORT).show();
-    }
-
-    private static String plain(String s) {
-        return s.replaceAll("[^\\p{L}\\p{M}\\p{N}]", "");
     }
 
     private void pause() {
