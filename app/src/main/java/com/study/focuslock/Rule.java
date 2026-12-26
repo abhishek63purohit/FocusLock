@@ -1,7 +1,7 @@
 package com.study.focuslock;
 
 /**
- * One long-term limit on an app or a short-video feed. Pure Java.
+ * One daily limit, kept until removed, on an app or a short-video feed. Pure Java.
  * limitMs 0 means blocked completely. Usage and emergency passes start fresh each day.
  */
 public final class Rule {
@@ -12,7 +12,8 @@ public final class Rule {
 
     public Rule(String target) { this.target = target; }
 
-    public boolean active(long now) { return now < endsAt; }
+    /** endsAt is when strict mode ends; the limit itself does not expire. */
+    public boolean strictNow(long now) { return strict && now < endsAt; }
 
     /** Only moves forward, so changing the time zone back and forth cannot refill the allowance. */
     public void rollDay(int today) {
@@ -24,10 +25,10 @@ public final class Rule {
 
     public boolean inPass(long now) { return now < passUntil; }
 
-    public boolean blocked(long now) { return active(now) && !inPass(now) && usedMs >= limitMs; }
+    public boolean blocked(long now) { return !inPass(now) && usedMs >= limitMs; }
 
     public void use(long ms, long now) {
-        if (active(now) && !inPass(now)) usedMs += ms;
+        if (!inPass(now)) usedMs += ms;
     }
 
     public int passesLeft() { return Math.max(0, passes - passesUsed); }
@@ -39,8 +40,8 @@ public final class Rule {
         return true;
     }
 
-    /** A strict rule cannot be changed or removed until its days are over. */
-    public boolean editable(long now) { return !strict || !active(now); }
+    /** A strict rule cannot be changed or removed while strict mode is running. */
+    public boolean editable(long now) { return !strictNow(now); }
 
     public String encode() {
         return target + "|" + limitMs + "|" + endsAt + "|" + passMs + "|" + usedMs + "|" + passUntil + "|"

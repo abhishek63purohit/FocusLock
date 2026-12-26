@@ -38,7 +38,7 @@ final class Rules {
     private static Map<String, Rule> map(Context c) {
         if (map == null) {
             map = new LinkedHashMap<>();
-            for (String line : Store.prefs(c).getStringSet("rules", new HashSet<String>())) {
+            for (String line : Store.prefs(c).getStringSet("daily_rules", new HashSet<String>())) {
                 Rule r = Rule.decode(line);
                 if (r != null) map.put(r.target, r);
             }
@@ -49,18 +49,43 @@ final class Rules {
     static void save(Context c) {
         Set<String> lines = new HashSet<>();
         for (Rule r : map(c).values()) lines.add(r.encode());
-        Store.prefs(c).edit().putStringSet("rules", lines).apply();
+        Store.prefs(c).edit().putStringSet("daily_rules", lines).apply();
         savedAt = Engine.now();
     }
 
-    /** The running rule for this app or feed, or null. */
+    /** The rule for this app or feed, or null. */
     static Rule get(Context c, String target) {
         Rule r = map(c).get(target);
         if (r == null) return null;
         long now = now(c);
-        if (!r.active(now)) return null;
         r.rollDay(day(now));
+        syncUsage(c, r, now);
         return r;
+    }
+
+    private static final Map<String, Long> checked = new java.util.HashMap<>();
+
+    /** Also counts Android's own record of today, so time is not lost when MIUI stops the service. */
+    private static void syncUsage(Context c, Rule r, long now) {
+        if (r.target.startsWith("feed:") || day(now) != day(System.currentTimeMillis())) return;
+        Long last = checked.get(r.target);
+        if (last != null && Engine.now() - last < 10_000) return;
+        checked.put(r.target, Engine.now());
+        android.app.usage.UsageStatsManager usm = (android.app.usage.UsageStatsManager)
+                c.getSystemService(Context.USAGE_STATS_SERVICE);
+        long start = StatsData.midnight(0), end = System.currentTimeMillis();
+        android.app.usage.UsageEvents events = usm.queryEvents(start, end);
+        List<UsageMath.Ev> list = new ArrayList<>();
+        android.app.usage.UsageEvents.Event e = new android.app.usage.UsageEvents.Event();
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e);
+            list.add(new UsageMath.Ev(e.getPackageName(), e.getClassName(), e.getEventType(), e.getTimeStamp()));
+        }
+        Long used = UsageMath.compute(list, start, end).perApp.get(r.target);
+        if (used != null && used > r.usedMs) {
+            r.usedMs = used;
+            save(c);
+        }
     }
 
     static List<Rule> all(Context c) {
@@ -73,7 +98,7 @@ final class Rules {
     }
 
     static boolean anyStrict(Context c) {
-        for (Rule r : all(c)) if (r.strict) return true;
+        for (Rule r : all(c)) if (r.strictNow(now(c))) return true;
         return false;
     }
 

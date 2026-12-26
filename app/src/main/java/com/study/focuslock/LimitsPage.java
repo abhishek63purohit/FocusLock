@@ -12,8 +12,8 @@ import java.util.Set;
 
 final class LimitsPage extends Page {
     private static final long DAY = 24 * 60 * Session.MINUTE;
-    private static final long[] LENGTHS = {10 * Session.MINUTE, DAY, 3 * DAY, 7 * DAY};
-    private static final String[] LENGTH_NAMES = {"10 min test", "1 day", "3 days", "7 days"};
+    private static final long[] LENGTHS = {10 * Session.MINUTE, DAY, 3 * DAY, 7 * DAY, 30 * DAY};
+    private static final String[] LENGTH_NAMES = {"10 min test", "1 day", "3 days", "7 days", "30 days"};
 
     // the "new limit" form
     private boolean adding, daily, strict;
@@ -34,15 +34,14 @@ final class LimitsPage extends Page {
             form(page);
             return;
         }
-        header(page, "Limits", "Daily limits and multi-day blocks, with or without a session.");
+        header(page, "Limits", "Limits renew every day until you remove them.");
         List<Rule> rules = Rules.all(a);
         if (rules.isEmpty()) {
             LinearLayout empty = Ui.card(a);
             empty.setGravity(Gravity.CENTER_HORIZONTAL);
             empty.addView(Ui.badge(a, IconView.HOURGLASS, Ui.PURPLE), Ui.fixed(a, 56, 56));
             Ui.add(empty, Ui.centered(Ui.bold(a, "No limits yet", 18, Ui.TEXT)), 14);
-            empty.addView(Ui.centered(Ui.text(a, "For example: block Shorts for 3 days, or give YouTube "
-                    + "3 hours a day with 3 emergency passes.", 14, Ui.MUTED)));
+            empty.addView(Ui.centered(Ui.text(a, "For example: give YouTube 2 hours a day.", 14, Ui.MUTED)));
             Ui.add(page, empty, 16);
         }
         long now = Rules.now(a);
@@ -53,8 +52,8 @@ final class LimitsPage extends Page {
             daily = true;
             strict = false;
             length = 1;
-            minutes = 180;
-            passes = 3;
+            minutes = 120;
+            passes = 0;
             passMinutes = 5;
             a.render();
         }), 18);
@@ -72,9 +71,10 @@ final class LimitsPage extends Page {
         LinearLayout words = Ui.column(a);
         words.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 8), 0);
         words.addView(Ui.heading(a, Apps.targetName(a, r.target)));
-        words.addView(Ui.text(a, Ui.left(r.endsAt - now) + " left", 12, Ui.MUTED));
+        words.addView(Ui.text(a, r.strictNow(now) ? "Strict for " + Ui.left(r.endsAt - now)
+                : "Renews every day", 12, Ui.MUTED));
         top.addView(words, Ui.grow());
-        if (r.strict) top.addView(Ui.tag(a, "STRICT", Ui.PURPLE));
+        if (r.strictNow(now)) top.addView(Ui.tag(a, "STRICT", Ui.PURPLE));
         card.addView(top);
 
         boolean blocked = r.blocked(now);
@@ -108,7 +108,7 @@ final class LimitsPage extends Page {
     }
 
     private void form(LinearLayout page) {
-        header(page, "New limit", "Four quick choices.");
+        header(page, "New limit", "Set it once. It renews every day.");
 
         LinearLayout what = step("What to limit");
         LinearLayout pick = Ui.line(a);
@@ -134,10 +134,6 @@ final class LimitsPage extends Page {
         }
         Ui.add(page, how);
 
-        LinearLayout howLong = step("For how long");
-        Ui.add(howLong, Ui.segmented(a, LENGTH_NAMES, length, Ui.PURPLE, i -> length = i), 10);
-        Ui.add(page, howLong);
-
         LinearLayout sos = step("Emergency passes");
         sos.addView(Ui.stepper(a, "Passes per day", "", passes, 0, 10, 1, v -> { passes = v; a.render(); }));
         if (passes > 0) {
@@ -152,13 +148,16 @@ final class LimitsPage extends Page {
         LinearLayout words = Ui.column(a);
         words.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 8), 0);
         words.addView(Ui.heading(a, "Strict"));
-        words.addView(Ui.text(a, "No changes until it ends", 12, Ui.MUTED));
+        words.addView(Ui.text(a, "No removing, changing or uninstalling", 12, Ui.MUTED));
         line.addView(words, Ui.grow());
         Switch sw = new Switch(a);
         sw.setChecked(strict);
-        sw.setOnCheckedChangeListener((b, on) -> strict = on);
+        sw.setOnCheckedChangeListener((b, on) -> { strict = on; a.render(); });
         line.addView(sw);
         lock.addView(line);
+        if (strict) {
+            Ui.add(lock, Ui.segmented(a, LENGTH_NAMES, length, Ui.PURPLE, i -> length = i), 10);
+        }
         Ui.add(page, lock);
 
         Ui.add(page, Ui.primary(a, "Save limit", Ui.PURPLE, this::save), 18);
@@ -194,7 +193,7 @@ final class LimitsPage extends Page {
         Runnable go = () -> {
             Rule r = new Rule(target);
             r.limitMs = daily ? minutes * Session.MINUTE : 0;
-            r.endsAt = Rules.now(a) + LENGTHS[length];
+            r.endsAt = strict ? Rules.now(a) + LENGTHS[length] : 0;
             r.passes = passes;
             r.passMs = passMinutes * Session.MINUTE;
             r.strict = strict;
@@ -203,8 +202,8 @@ final class LimitsPage extends Page {
             a.render();
         };
         if (!strict) go.run();
-        else a.confirm("Start strict limit?", Apps.targetName(a, target) + " stays limited for "
-                + Ui.left(LENGTHS[length]) + ". You cannot change or remove this, and FocusLock cannot be "
+        else a.confirm("Start strict limit?", Apps.targetName(a, target) + " is in strict mode for "
+                + Ui.left(LENGTHS[length]) + ". You cannot change or remove this limit, and FocusLock cannot be "
                 + "uninstalled or updated until then.", "Start", go);
     }
 }

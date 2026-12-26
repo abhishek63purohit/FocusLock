@@ -113,14 +113,23 @@ public class BlockerService extends AccessibilityService {
         boolean strictRule = Rules.anyStrict(this);
         for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
             if (!Apps.PROTECTED.contains(app.getKey())) continue;
-            if (s.protects() || (strictRule && mentions(app.getValue(), "FocusLock"))) {
+            if (s.protects() || (strictRule && (mentions(app.getValue(), "FocusLock")
+                    || removesStrictApp(app.getValue())))) {
                 goHome();
                 if (s.locksApps()) panel.showSession(true);
                 else toast("Locked by strict mode");
                 return;
             }
         }
-        // 2. Uninstall pop-ups on the home screen.
+        // 2. Uninstall pop-ups on the home screen and in the Play Store.
+        for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
+            if ((launchers.contains(app.getKey()) || "com.android.vending".equals(app.getKey()))
+                    && removesStrictApp(app.getValue())) {
+                goHome();
+                toast("Locked by strict mode");
+                return;
+            }
+        }
         if (s.active) {
             for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
                 if (launchers.contains(app.getKey()) && mentions(app.getValue(), "Uninstall")
@@ -179,6 +188,17 @@ public class BlockerService extends AccessibilityService {
                 Rules.use(this, rule, passed);
             }
         }
+    }
+
+    /** An "Uninstall" button next to the name of an app under strict mode. */
+    private boolean removesStrictApp(AccessibilityNodeInfo root) {
+        if (!mentions(root, "Uninstall")) return false;
+        long now = Rules.now(this);
+        for (Rule r : Rules.all(this)) {
+            if (r.strictNow(now) && !r.target.startsWith("feed:")
+                    && mentions(root, Apps.targetName(this, r.target))) return true;
+        }
+        return false;
     }
 
     static String toggle(String feed) {

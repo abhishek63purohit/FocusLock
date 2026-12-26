@@ -116,8 +116,8 @@ final class LockOverlay {
         TextView title = Ui.text(service, Apps.targetName(service, what), 30, Ui.TEXT);
         title.setGravity(Gravity.CENTER);
         TextView why = Ui.text(service, (r.limitMs == 0 ? "Blocked completely." : "Today's limit is used up.")
-                + "\n" + Ui.left(r.endsAt - Rules.now(service)) + " left on this rule"
-                + (r.strict ? " (strict)." : "."), 16, Ui.MUTED);
+                + (r.limitMs == 0 ? "" : "\nRenews tomorrow")
+                + (r.strictNow(Rules.now(service)) ? " (strict)." : "."), 16, Ui.MUTED);
         why.setGravity(Gravity.CENTER);
         box.addView(title);
         box.addView(why);
