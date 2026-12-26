@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Lets FocusLock see which app and screen is open so it can block apps you did not select and short video feeds. Nothing is stored or sent anywhere.</string>
+</resources>

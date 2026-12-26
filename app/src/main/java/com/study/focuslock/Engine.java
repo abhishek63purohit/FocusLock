@@ -1,0 +1,105 @@
+package com.study.focuslock;
+
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.SystemClock;
+import android.provider.Settings;
+
+/** The single live timer, shared by the screen, the blocker service and the alarm. Main thread only. */
+final class Engine {
+    private static Session session;
+    private static long savedAt, pendingFocus;
+
+    static long now() { return SystemClock.elapsedRealtime(); }
+
+    private static int bootCount(Context c) {
+        return Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
+    }
+
+    /** Brings the timer up to date and returns it. */
+    static Session sync(Context c) {
+        if (session == null) session = Store.load(c);
+        boolean wasActive = session.active;
+        int oldBoot = session.boot;
+        Session.Result r = session.advance(now(), bootCount(c));
+        pendingFocus += r.focusedMs;
+        if (r.phaseChanged || oldBoot != session.boot || (wasActive && now() - savedAt > 5000)) persist(c);
+        if (r.phaseChanged) {
+            if (r.finished) notify(c, "Session complete", "Well done. Your apps are unlocked.");
+            else if (session.inBreak) notify(c, "Break time", "Relax for a few minutes.");
+            else notify(c, "Focus time", "Round " + session.round + " of " + session.rounds);
+            schedule(c);
+        }
+        return session;
+    }
+
+    private static void persist(Context c) {
+        Store.save(c, session);
+        if (pendingFocus > 0) Store.addStat(c, "focus", pendingFocus);
+        pendingFocus = 0;
+        savedAt = now();
+    }
+
+    private static void changed(Context c) {
+        persist(c);
+        schedule(c);
+    }
+
+    static boolean start(Context c, long focus, long brk, int rounds, boolean strict) {
+        Session s = sync(c);
+        if (!s.start(focus, brk, rounds, strict, now(), bootCount(c))) return false;
+        changed(c);
+        return true;
+    }
+
+    static void pauseOrResume(Context c) {
+        Session s = sync(c);
+        if (s.paused ? s.resume(now()) : s.pause()) changed(c);
+    }
+
+    static void addMinutes(Context c, int minutes) {
+        if (sync(c).addTime(minutes * Session.MINUTE)) changed(c);
+    }
+
+    static void stop(Context c) {
+        if (sync(c).stop()) changed(c);
+    }
+
+    /** Wakes the phone when the current phase ends, even with the screen off. */
+    static void schedule(Context c) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pi = PendingIntent.getBroadcast(c, 1, new Intent(c, AlarmReceiver.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        am.cancel(pi);
+        if (!session.active || session.paused) return;
+        long at = now() + session.remainingMs + 500;
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) {
+            am.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+        } else {
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi);
+        }
+    }
+
+    private static void notify(Context c, String title, String text) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.createNotificationChannel(new NotificationChannel("timer", "Timer", NotificationManager.IMPORTANCE_HIGH));
+        nm.notify(1, new Notification.Builder(c, "timer")
+                .setSmallIcon(R.drawable.ic_lock)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setAutoCancel(true)
+                .build());
+    }
+
+    static String clock(long ms) {
+        long s = (ms + 999) / 1000;
+        if (s >= 3600) return String.format(java.util.Locale.US, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60);
+        return String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60);
+    }
+}

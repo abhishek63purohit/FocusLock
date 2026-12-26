@@ -1,0 +1,30 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.study.focuslock'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.study.focuslock'
+        minSdk 29          // Android 10, what the Redmi Note 9 shipped with
+        targetSdk 31       // Android 12, its last update
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // A fixed key for personal builds, so a new APK installs over the old one.
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
