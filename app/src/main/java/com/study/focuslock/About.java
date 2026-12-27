@@ -133,7 +133,13 @@ final class About {
             String text = words.getText().toString().trim();
             if (text.isEmpty()) return;
             String subject = "FocusLock " + kinds[kind[0]].toLowerCase(java.util.Locale.ROOT);
-            String body = text + "\n\n" + Build.MODEL + ", Android " + Build.VERSION.RELEASE;
+            String version = "?";
+            try {
+                version = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName;
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+                // our own package is always there
+            }
+            String body = text + "\n\nFocusLock " + version + ", " + Build.MODEL + ", Android " + Build.VERSION.RELEASE;
             Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + MAIL
                     + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body)));
             mail.putExtra(Intent.EXTRA_EMAIL, new String[]{MAIL});
