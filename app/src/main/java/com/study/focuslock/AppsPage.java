@@ -108,7 +108,7 @@ final class AppsPage extends Page {
     private View channels(boolean locked) {
         LinearLayout card = Ui.card(a);
         card.addView(Ui.heading(a, "YouTube study channels"));
-        card.addView(Ui.text(a, "In a strict session only these can play, and they do not use up a YouTube "
+        card.addView(Ui.text(a, "In a focus session only these can play, and they do not use up a YouTube "
                 + "limit. Shorts are blocked.", 12, Ui.MUTED));
         final Set<String> set = StudyTube.channels(a);
         for (final String handle : new java.util.TreeSet<>(set)) {
@@ -128,16 +128,18 @@ final class AppsPage extends Page {
             return card;
         }
         final EditText input = new EditText(a);
-        input.setHint("@PW-JEEWallah");
+        input.setHint("@PW-JEEWallah or Techno Gamerz");
         input.setSingleLine(true);
         input.setTextColor(Ui.TEXT);
         input.setHintTextColor(Ui.MUTED);
         Ui.add(card, input, 10);
         Ui.add(card, Ui.button(a, "Add channel", Ui.ACCENT, () -> {
             if (Engine.sync(a).active) return;
-            String handle = Links.handle(input.getText().toString());
+            String typed = input.getText().toString().trim();
+            String handle = typed.startsWith("@") || typed.contains("/") ? Links.handle(typed)
+                    : typed.isEmpty() ? null : typed.toLowerCase(Locale.ROOT);
             if (handle == null) {
-                a.toast("Type the @handle, or paste the channel's link");
+                a.toast("Type the channel name or @handle, or paste its link");
                 return;
             }
             set.add(handle);

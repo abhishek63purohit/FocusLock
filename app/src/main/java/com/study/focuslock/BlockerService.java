@@ -193,7 +193,7 @@ public class BlockerService extends AccessibilityService {
         AccessibilityNodeInfo chrome = front.get(FeedBlocker.CHROME);
         if (chrome != null && feeds.onYouTube(chrome)) {
             Rule limit = Rules.get(this, FeedBlocker.YOUTUBE);
-            if (studying || (limit != null && limit.blocked(Rules.now(this)))) {
+            if (s.locksApps() || (limit != null && limit.blocked(Rules.now(this)))) {
                 feeds.leave("YouTube is locked in the browser too");
                 return;
             }
@@ -242,7 +242,7 @@ public class BlockerService extends AccessibilityService {
             boolean studyVideo = pkg.equals(FeedBlocker.YOUTUBE) && StudyTube.on(this, s);
             Rule rule = Rules.get(this, pkg);
             boolean locked = studyVideo ? !study.approved()
-                    : (s.locksApps() && watchesContent(pkg) && !Store.allowed(this).contains(pkg))
+                    : (s.locksApps() && !essentials.contains(pkg) && !StudyTube.usableApps(this, s).contains(pkg))
                     || (rule != null && rule.blocked(Rules.now(this)));
             if (!audio.isMusicActive()) continue;
             if (locked) {

@@ -215,6 +215,17 @@ final class FocusPage extends Page {
         lock.addView(line);
         Ui.add(page, lock);
 
+        LinearLayout tube = Ui.card(a);
+        tube.addView(Ui.heading(a, "YouTube during focus"));
+        Ui.add(tube, Ui.segmented(a, new String[]{"Study channels", "Blocked"},
+                Store.flag(a, "yt_study", true) ? 0 : 1, color,
+                i -> Store.setFlag(a, "yt_study", i == 0)), 10);
+        int channels = StudyTube.channels(a).size();
+        Ui.add(tube, Ui.text(a, channels == 0
+                ? "No study channels yet, so YouTube stays blocked. Add them on the Apps tab."
+                : "Study channels on your list: " + channels, 12, Ui.MUTED), 8);
+        Ui.add(page, tube);
+
         long total = (long) focus * rounds + (long) rest * (rounds - 1);
         Ui.add(page, Ui.primary(a, "Start focusing  ·  " + StatsMath.duration(total * Session.MINUTE), color,
                 this::start), 18);
