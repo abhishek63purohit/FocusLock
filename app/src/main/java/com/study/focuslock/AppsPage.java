@@ -1,7 +1,9 @@
 package com.study.focuslock;
 
+import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -11,8 +13,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.TreeSet;
 
 final class AppsPage extends Page {
+    private static final int[] AVATARS = {Ui.ACCENT, Ui.GOOD, Ui.WARN, Ui.PURPLE, Ui.BAD};
+
+    private int section;       // 0 study apps, 1 YouTube channels, 2 short videos
+    private boolean switched;  // animate the section that was just opened
+
     AppsPage(MainActivity a) { super(a); }
 
     @Override
@@ -23,34 +31,74 @@ final class AppsPage extends Page {
         final boolean locked = Engine.sync(a).active;
         header(page, "Apps", locked ? "Frozen until the session ends." : "What stays usable while you focus.");
 
-        LinearLayout feeds = Ui.card(a);
-        feeds.addView(Ui.heading(a, "Block short videos while focusing"));
-        feeds.addView(feed("YouTube Shorts", "block_youtube", locked));
-        feeds.addView(feed("Instagram Reels", "block_instagram", locked));
-        feeds.addView(feed("Snapchat Spotlight", "block_snapchat", locked));
-        feeds.addView(Ui.text(a, "To block them outside sessions too, add a limit.", 12, Ui.MUTED));
-        Ui.add(page, feeds, 14);
-
-        Ui.add(page, channels(locked));
-
+        final List<String> apps = Apps.selectable(a);
         final Set<String> allowed = Store.allowed(a);
-        List<String> apps = Apps.selectable(a);
-        LinearLayout list = Ui.card(a);
-        LinearLayout title = Ui.line(a);
-        title.addView(Ui.heading(a, "Study apps"), Ui.grow());
-        final TextView count = Ui.tag(a, "", Ui.GOOD);
-        title.addView(count);
-        list.addView(title);
+        final LinearLayout hero = Ui.column(a);
+        hero.setPadding(Ui.dp(a, 20), Ui.dp(a, 18), Ui.dp(a, 20), Ui.dp(a, 18));
+        GradientDrawable glow = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{Ui.mix(Ui.GOOD, Ui.CARD, 0.35f), Ui.mix(Ui.ACCENT, Ui.CARD, 0.22f)});
+        glow.setCornerRadius(Ui.dp(a, 28));
+        hero.setBackground(glow);
+        fillHero(hero, apps, allowed, locked);
+        Ui.add(page, hero, 14);
 
-        EditText search = new EditText(a);
-        search.setHint("Search apps");
-        search.setSingleLine(true);
-        search.setTextSize(15);
-        search.setTextColor(Ui.TEXT);
-        search.setHintTextColor(Ui.MUTED);
-        search.setBackground(Ui.round(a, Ui.BACKGROUND, 16));
-        search.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 12));
-        Ui.add(list, search, 10);
+        Ui.add(page, Ui.segmented(a, new String[]{"Study apps", "YouTube", "Shorts"}, section, Ui.ACCENT, i -> {
+            section = i;
+            switched = true;
+            a.render();
+        }), 14);
+
+        LinearLayout content = Ui.column(a);
+        if (section == 0) studyApps(content, hero, apps, allowed, locked);
+        else if (section == 1) channels(content, locked);
+        else feeds(content, locked);
+        Ui.add(page, content, 2);
+        if (switched) Ui.enter(content);
+        switched = false;
+    }
+
+    private void fillHero(LinearLayout hero, List<String> apps, Set<String> allowed, boolean locked) {
+        hero.removeAllViews();
+        List<String> chosen = new ArrayList<>();
+        for (String pkg : apps) if (allowed.contains(pkg)) chosen.add(pkg);
+
+        LinearLayout top = Ui.line(a);
+        top.addView(Ui.bold(a, String.valueOf(chosen.size()), 40, Ui.TEXT));
+        TextView what = Ui.text(a, chosen.size() == 1 ? "study app ready" : "study apps ready", 15, Ui.TEXT);
+        what.setPadding(Ui.dp(a, 12), 0, 0, 0);
+        top.addView(what, Ui.grow());
+        if (locked) top.addView(Ui.tag(a, "LOCKED", Ui.PURPLE));
+        hero.addView(top);
+
+        LinearLayout icons = Ui.line(a);
+        for (int i = 0; i < Math.min(chosen.size(), 6); i++) {
+            LinearLayout.LayoutParams lp = Ui.fixed(a, 34, 34);
+            lp.rightMargin = Ui.dp(a, 8);
+            icons.addView(Ui.icon(a, chosen.get(i)), lp);
+        }
+        if (chosen.size() > 6) icons.addView(Ui.bold(a, "+" + (chosen.size() - 6), 14, Ui.TEXT));
+        if (chosen.isEmpty()) icons.addView(Ui.text(a, "Tap an app below to add it.", 13, Ui.TEXT));
+        Ui.add(hero, icons, 8);
+    }
+
+    private EditText field(String hint) {
+        EditText box = new EditText(a);
+        box.setHint(hint);
+        box.setSingleLine(true);
+        box.setTextSize(15);
+        box.setTextColor(Ui.TEXT);
+        box.setHintTextColor(Ui.MUTED);
+        box.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 28));
+        box.setPadding(Ui.dp(a, 18), Ui.dp(a, 14), Ui.dp(a, 18), Ui.dp(a, 14));
+        return box;
+    }
+
+    // ---------------- study apps ----------------
+
+    private void studyApps(LinearLayout content, LinearLayout hero, List<String> apps, Set<String> allowed,
+                           boolean locked) {
+        EditText search = field("Search apps");
+        Ui.add(content, search, 10);
 
         // selected apps first, each group already in name order
         List<String> order = new ArrayList<>();
@@ -58,35 +106,36 @@ final class AppsPage extends Page {
         for (String pkg : apps) if (!allowed.contains(pkg)) order.add(pkg);
         final List<View> rows = new ArrayList<>();
         final List<String> names = new ArrayList<>();
-        int chosen = 0;
-        for (String pkg : order) if (allowed.contains(pkg)) chosen++;
-        count.setText(chosen + " selected");
 
         for (final String pkg : order) {
             String name = Apps.label(a, pkg);
-            LinearLayout row = Ui.line(a);
-            row.setPadding(0, Ui.dp(a, 9), 0, Ui.dp(a, 9));
-            row.addView(Ui.icon(a, pkg), Ui.fixed(a, 38, 38));
-            TextView label = Ui.text(a, name, 15, Ui.TEXT);
+            final LinearLayout row = Ui.line(a);
+            row.setPadding(Ui.dp(a, 14), Ui.dp(a, 11), Ui.dp(a, 14), Ui.dp(a, 11));
+            row.addView(Ui.icon(a, pkg), Ui.fixed(a, 42, 42));
+            TextView label = Ui.bold(a, name, 15, Ui.TEXT);
             label.setSingleLine(true);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
             label.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 8), 0);
             row.addView(label, Ui.grow());
-            final Switch sw = new Switch(a);
-            sw.setChecked(allowed.contains(pkg));
-            sw.setEnabled(!locked);
-            sw.setOnCheckedChangeListener((b, on) -> {
-                if (Engine.sync(a).active) return;
-                if (on) allowed.add(pkg);
-                else allowed.remove(pkg);
-                Store.setAllowed(a, allowed);
-                int n = 0;
-                for (String p : apps) if (allowed.contains(p)) n++;
-                count.setText(n + " selected");
-            });
-            row.addView(sw);
-            if (!locked) row.setOnClickListener(v -> sw.setChecked(!sw.isChecked()));
-            list.addView(row);
+            final IconView tick = new IconView(a, IconView.CHECK, Ui.TEXT);
+            row.addView(tick, Ui.fixed(a, 30, 30));
+            style(row, tick, allowed.contains(pkg));
+            if (!locked) {
+                row.setOnClickListener(v -> {
+                    if (Engine.sync(a).active) return;
+                    boolean on = !allowed.contains(pkg);
+                    if (on) allowed.add(pkg);
+                    else allowed.remove(pkg);
+                    Store.setAllowed(a, allowed);
+                    style(row, tick, on);
+                    tick.setScaleX(0.4f);
+                    tick.setScaleY(0.4f);
+                    tick.animate().scaleX(1f).scaleY(1f).setDuration(220).start();
+                    fillHero(hero, apps, allowed, false);
+                });
+                Ui.springy(row);
+            }
+            Ui.add(content, row, 8);
             rows.add(row);
             names.add(name.toLowerCase(Locale.getDefault()));
         }
@@ -102,58 +151,106 @@ final class AppsPage extends Page {
                 }
             }
         });
-        Ui.add(page, list);
     }
 
-    private View channels(boolean locked) {
-        LinearLayout card = Ui.card(a);
-        card.addView(Ui.heading(a, "YouTube study channels"));
-        card.addView(Ui.text(a, "In a focus session only these can play, and they do not use up a YouTube "
-                + "limit. Shorts are blocked.", 12, Ui.MUTED));
+    private void style(View row, IconView tick, boolean on) {
+        row.setBackground(Ui.outline(a, on ? Ui.mix(Ui.GOOD, Ui.CARD, 0.16f) : Ui.CARD,
+                on ? Ui.alpha(Ui.GOOD, 0x99) : Ui.LINE, 20));
+        tick.color(on ? Ui.TEXT : 0x00000000);
+        tick.setBackground(on ? Ui.round(a, Ui.GOOD, 15) : Ui.outline(a, 0x00000000, Ui.alpha(Ui.MUTED, 0x88), 15));
+    }
+
+    // ---------------- YouTube study channels ----------------
+
+    private void channels(LinearLayout content, boolean locked) {
+        Ui.add(content, Ui.text(a, "In a focus session only these channels can play, and they do not use up a "
+                + "YouTube limit. Shorts are blocked.", 13, Ui.MUTED), 12);
         final Set<String> set = StudyTube.channels(a);
-        for (final String handle : new java.util.TreeSet<>(set)) {
-            Ui.add(card, Ui.text(a, handle, 15, Ui.TEXT), 10);
-            if (!locked) Ui.add(card, Ui.ghost(a, "Remove " + handle, Ui.BAD, () -> {
-                if (Engine.sync(a).active) return;
-                set.remove(handle);
-                StudyTube.setChannels(a, set);
-                a.render();
-            }), 4);
+        if (set.isEmpty()) {
+            LinearLayout empty = Ui.card(a);
+            empty.setGravity(Gravity.CENTER_HORIZONTAL);
+            empty.addView(Ui.badge(a, IconView.PLAY, Ui.BAD), Ui.fixed(a, 56, 56));
+            Ui.add(empty, Ui.centered(Ui.bold(a, "No study channels yet", 17, Ui.TEXT)), 12);
+            Ui.add(content, empty, 10);
         }
-        if (locked) return card;
+        for (final String entry : new TreeSet<>(set)) {
+            final boolean handle = entry.startsWith("@");
+            String shown = handle ? entry : capitals(entry);
+            LinearLayout row = Ui.line(a);
+            row.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12));
+            row.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 20));
+            int color = AVATARS[(entry.hashCode() & 0x7fffffff) % AVATARS.length];
+            String first = entry.substring(handle && entry.length() > 1 ? 1 : 0);
+            TextView avatar = Ui.centered(Ui.bold(a, first.substring(0, 1).toUpperCase(Locale.ROOT), 18, Ui.TEXT));
+            avatar.setBackground(Ui.round(a, color, 22));
+            row.addView(avatar, Ui.fixed(a, 44, 44));
+            LinearLayout words = Ui.column(a);
+            words.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 8), 0);
+            words.addView(Ui.bold(a, shown, 15, Ui.TEXT));
+            words.addView(Ui.text(a, handle ? "Channel handle" : "Channel name", 12, Ui.MUTED));
+            row.addView(words, Ui.grow());
+            if (!locked) {
+                TextView remove = Ui.ghost(a, "✕", Ui.BAD, () -> a.confirm("Remove this channel?",
+                        shown + " will be blocked in focus sessions.", "Remove", () -> {
+                            if (Engine.sync(a).active) return;
+                            set.remove(entry);
+                            StudyTube.setChannels(a, set);
+                            a.render();
+                        }));
+                remove.setPadding(0, 0, 0, 0);
+                row.addView(remove, Ui.fixed(a, 40, 40));
+            }
+            Ui.add(content, row, 8);
+        }
+        if (locked) return;
         Rule limit = Rules.get(a, FeedBlocker.YOUTUBE);
         if (limit != null && limit.strictNow(Rules.now(a))) {
             // A new channel would be a way around the strict limit.
-            Ui.add(card, Ui.text(a, "No new channels while YouTube has a strict limit.", 13, Ui.WARN), 10);
-            return card;
+            Ui.add(content, Ui.text(a, "No new channels while YouTube has a strict limit.", 13, Ui.WARN), 12);
+            return;
         }
-        final EditText input = new EditText(a);
-        input.setHint("@PW-JEEWallah or Techno Gamerz");
-        input.setSingleLine(true);
-        input.setTextColor(Ui.TEXT);
-        input.setHintTextColor(Ui.MUTED);
-        Ui.add(card, input, 10);
-        Ui.add(card, Ui.button(a, "Add channel", Ui.ACCENT, () -> {
+        final EditText input = field("@PW-JEEWallah");
+        Ui.add(content, input, 16);
+        Ui.add(content, Ui.text(a, "Type the channel's @handle or its full name.", 12, Ui.MUTED), 6);
+        Ui.add(content, Ui.primary(a, "Add channel", Ui.ACCENT, () -> {
             if (Engine.sync(a).active) return;
             String typed = input.getText().toString().trim();
-            String handle = typed.startsWith("@") || typed.contains("/") ? Links.handle(typed)
+            String added = typed.startsWith("@") || typed.contains("/") ? Links.handle(typed)
                     : typed.isEmpty() ? null : typed.toLowerCase(Locale.ROOT);
-            if (handle == null) {
+            if (added == null) {
                 a.toast("Type the channel name or @handle, or paste its link");
                 return;
             }
-            set.add(handle);
+            set.add(added);
             StudyTube.setChannels(a, set);
             a.render();
-        }), 8);
-        return card;
+        }), 10);
+    }
+
+    private static String capitals(String name) {
+        StringBuilder out = new StringBuilder(name);
+        for (int i = 0; i < out.length(); i++) {
+            if (i == 0 || out.charAt(i - 1) == ' ') out.setCharAt(i, Character.toUpperCase(out.charAt(i)));
+        }
+        return out.toString();
+    }
+
+    // ---------------- short videos ----------------
+
+    private void feeds(LinearLayout content, boolean locked) {
+        Ui.add(content, feed("YouTube Shorts", "block_youtube", locked), 12);
+        Ui.add(content, feed("Instagram Reels", "block_instagram", locked), 8);
+        Ui.add(content, feed("Snapchat Spotlight", "block_snapchat", locked), 8);
+        Ui.add(content, Ui.text(a, "These are blocked during focus. To block them at other times too, add a limit.",
+                12, Ui.MUTED), 10);
     }
 
     private View feed(String label, String key, boolean locked) {
         LinearLayout row = Ui.line(a);
-        row.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 8));
-        row.addView(Ui.badge(a, IconView.PLAY, Ui.BAD), Ui.fixed(a, 38, 38));
-        TextView name = Ui.text(a, label, 15, Ui.TEXT);
+        row.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
+        row.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 20));
+        row.addView(Ui.badge(a, IconView.PLAY, Ui.BAD), Ui.fixed(a, 42, 42));
+        TextView name = Ui.bold(a, label, 15, Ui.TEXT);
         name.setPadding(Ui.dp(a, 14), 0, 0, 0);
         row.addView(name, Ui.grow());
         Switch sw = new Switch(a);

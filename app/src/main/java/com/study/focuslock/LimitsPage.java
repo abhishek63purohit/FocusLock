@@ -154,7 +154,7 @@ final class LimitsPage extends Page {
         line.addView(sw);
         lock.addView(line);
         if (strict) {
-            Ui.add(lock, Ui.stepper(a, "Strict for (days)", "", days, 1, 30, 1,
+            Ui.add(lock, Ui.stepper(a, "Strict for", " days", days, 1, 30, 1,
                     v -> { days = v; a.render(); }), 10);
         }
         Ui.add(page, lock);

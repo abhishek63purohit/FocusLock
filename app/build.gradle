@@ -10,8 +10,8 @@ android {
         applicationId 'com.study.focuslock'
         minSdk 29          // Android 10, what the Redmi Note 9 shipped with
         targetSdk 31       // Android 12, its last update
-        versionCode 7
-        versionName '4.3'
+        versionCode 8
+        versionName '4.4'
     }
 
     // A fixed key for personal builds, so a new APK installs over the old one.

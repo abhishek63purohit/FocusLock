@@ -71,10 +71,12 @@ final class FeedBlocker {
         return false;
     }
 
-    void leave() { leave("Short videos are blocked"); }
+    void leave() { leave("Short videos are blocked", true); }
+
+    void leave(String message) { leave(message, false); }
 
     /** Back first. If the page is still there after two tries, go Home. */
-    void leave(String message) {
+    private void leave(String message, boolean isShort) {
         long now = Engine.now();
         if (now - lastBack < 900) return;
         if (now - firstBack > 5000) {
@@ -86,7 +88,7 @@ final class FeedBlocker {
         service.performGlobalAction(backs > 2
                 ? AccessibilityService.GLOBAL_ACTION_HOME : AccessibilityService.GLOBAL_ACTION_BACK);
         if (backs == 1) {
-            Store.addStat(service, "reels", 1);
+            if (isShort) Store.addStat(service, "reels", 1);
             Toast.makeText(service, message, Toast.LENGTH_SHORT).show();
         }
     }

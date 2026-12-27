@@ -1,17 +1,22 @@
 package com.study.focuslock;
 
-import android.app.AlertDialog;
+import java.util.List;
+import java.util.ArrayList;
+import android.widget.SeekBar;
+import android.widget.ScrollView;
+import android.view.WindowManager;
+import android.view.Window;
+import android.graphics.drawable.ColorDrawable;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -240,10 +245,12 @@ final class Ui {
         row.addView(text(c, label, 15, TEXT), grow());
         TextView minus = round(c, "−", () -> pick.pick(Math.max(min, value - step)));
         TextView plus = round(c, "+", () -> pick.pick(Math.min(max, value + step)));
-        TextView number = centered(bold(c, value + unit, 18, TEXT));
-        number.setOnClickListener(v -> type(c, label, value, min, max, pick));
+        TextView number = centered(bold(c, amount(value, unit), 16, TEXT));
+        number.setBackground(round(c, BACKGROUND, 14));
+        number.setPadding(0, dp(c, 8), 0, dp(c, 8));
+        number.setOnClickListener(v -> type(c, label, unit, value, min, max, pick));
         row.addView(minus, fixed(c, 40, 40));
-        row.addView(number, new LinearLayout.LayoutParams(dp(c, 84), LinearLayout.LayoutParams.WRAP_CONTENT));
+        row.addView(number, new LinearLayout.LayoutParams(dp(c, 100), LinearLayout.LayoutParams.WRAP_CONTENT));
         row.addView(plus, fixed(c, 40, 40));
         row.setPadding(0, dp(c, 6), 0, dp(c, 6));
         return row;
@@ -255,21 +262,109 @@ final class Ui {
         return b;
     }
 
-    static void type(Context c, String label, int value, int min, int max, Pick pick) {
-        EditText box = new EditText(c);
-        box.setInputType(InputType.TYPE_CLASS_NUMBER);
-        box.setText(String.valueOf(value));
-        box.setGravity(Gravity.CENTER);
-        new AlertDialog.Builder(c).setTitle(label + " (" + min + " to " + max + ")").setView(box)
-                .setPositiveButton("OK", (d, w) -> {
-                    try {
-                        pick.pick(Math.max(min, Math.min(max, Integer.parseInt(box.getText().toString().trim()))));
-                    } catch (NumberFormatException ignored) {
-                        // keep the old value
-                    }
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+    /** "25 min", "2 h", "2 h 30 min", "1 day", "4". */
+    static String amount(int value, String unit) {
+        if (unit.equals(" min") && value >= 60) {
+            return value / 60 + " h" + (value % 60 == 0 ? "" : " " + value % 60 + " min");
+        }
+        if (value == 1 && unit.endsWith("s")) return value + unit.substring(0, unit.length() - 1);
+        return value + unit;
+    }
+
+    /** A panel that slides up from the bottom of the screen. */
+    static Dialog sheet(Context c, LinearLayout box) {
+        Dialog sheet = new Dialog(c);
+        sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        ScrollView scroll = new ScrollView(c);
+        box.setPadding(dp(c, 18), dp(c, 12), dp(c, 18), dp(c, 24));
+        View handle = new View(c);
+        handle.setBackground(round(c, RAISED, 3));
+        LinearLayout column = column(c);
+        column.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout.LayoutParams lp = fixed(c, 44, 5);
+        lp.topMargin = dp(c, 10);
+        column.addView(handle, lp);
+        add(column, box, 0);
+        scroll.addView(column);
+        GradientDrawable back = round(c, BACKGROUND, 0);
+        float r = dp(c, 28);
+        back.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        scroll.setBackground(back);
+        sheet.setContentView(scroll);
+        Window w = sheet.getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(0));
+        w.setGravity(Gravity.BOTTOM);
+        w.setWindowAnimations(android.R.style.Animation_InputMethod);
+        sheet.show();
+        w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+        return sheet;
+    }
+
+    /** The one picker for every number and time: slider, fine steps and quick choices. */
+    static void type(Context c, String label, String unit, int value, int min, int max, Pick pick) {
+        final boolean time = unit.equals(" min");
+        final int snap = time && max > 120 ? 5 : 1;
+        final int[] chosen = {value};
+        LinearLayout box = column(c);
+        Dialog dialog = sheet(c, box);
+        box.addView(centered(bold(c, label, 17, MUTED)));
+        TextView number = centered(bold(c, "", 42, TEXT));
+        add(box, number, 10);
+        SeekBar bar = new SeekBar(c);
+        bar.setMax(max - min);
+        bar.setProgressTintList(ColorStateList.valueOf(ACCENT));
+        bar.setThumbTintList(ColorStateList.valueOf(lighten(ACCENT)));
+
+        int[] offers = time ? (max <= 60 ? new int[]{5, 10, 15, 30} : new int[]{25, 60, 120, 180})
+                : max > 24 ? new int[]{1, 3, 7, 30} : min == 0 ? new int[]{0, 1, 3, 5} : new int[]{1, 2, 4, 8};
+        LinearLayout quick = new LinearLayout(c);
+        List<TextView> chips = new ArrayList<>();
+        List<Integer> values = new ArrayList<>();
+
+        Runnable show = () -> {
+            number.setText(amount(chosen[0], unit));
+            for (int i = 0; i < chips.size(); i++) {
+                boolean on = values.get(i) == chosen[0];
+                chips.get(i).setTextColor(on ? TEXT : MUTED);
+                chips.get(i).setBackground(on ? outline(c, alpha(ACCENT, 0x40), ACCENT, 14)
+                        : outline(c, CARD, LINE, 14));
+            }
+        };
+        Pick set = v -> {
+            chosen[0] = Math.max(min, Math.min(max, v));
+            bar.setProgress(chosen[0] - min);
+            show.run();
+        };
+        for (int offer : offers) {
+            if (offer < min || offer > max) continue;
+            TextView chip = chip(c, amount(offer, unit), false, ACCENT, () -> set.pick(offer));
+            chips.add(chip);
+            values.add(offer);
+            quick.addView(chip, weight(c));
+        }
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar s, int progress, boolean byHand) {
+                if (!byHand) return;
+                chosen[0] = Math.max(min, Math.min(max, Math.round((min + progress) / (float) snap) * snap));
+                show.run();
+            }
+
+            public void onStartTrackingTouch(SeekBar s) { }
+
+            public void onStopTrackingTouch(SeekBar s) { }
+        });
+        LinearLayout slide = line(c);
+        slide.addView(round(c, "−", () -> set.pick(chosen[0] - 1)), fixed(c, 44, 44));
+        slide.addView(bar, grow());
+        slide.addView(round(c, "+", () -> set.pick(chosen[0] + 1)), fixed(c, 44, 44));
+        add(box, slide, 14);
+        add(box, quick, 14);
+        add(box, primary(c, "Save", ACCENT, () -> {
+            dialog.dismiss();
+            pick.pick(chosen[0]);
+        }), 18);
+        add(box, ghost(c, "Cancel", MUTED, dialog::dismiss), 10);
+        set.pick(value);
     }
 
     /** A short coloured label, e.g. STRICT. */

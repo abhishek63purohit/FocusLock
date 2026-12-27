@@ -1,10 +1,5 @@
 package com.study.focuslock;
 
-import android.widget.ScrollView;
-import android.view.WindowManager;
-import android.view.Window;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.ColorDrawable;
 import android.app.Dialog;
 import android.content.Intent;
 import android.view.Gravity;
@@ -170,7 +165,7 @@ final class FocusPage extends Page {
         final int target = Store.prefs(a).getInt("goal_min", 180);
         RingView goal = new RingView(a);
         goal.goal(Store.stat(a, "focus", System.currentTimeMillis()), target * Session.MINUTE);
-        goal.setOnClickListener(v -> Ui.type(a, "Daily goal in minutes", target, 15, 720, minutes -> {
+        goal.setOnClickListener(v -> Ui.type(a, "Daily focus goal", " min", target, 15, 720, minutes -> {
             Store.prefs(a).edit().putInt("goal_min", minutes).apply();
             a.render();
         }));
@@ -190,24 +185,8 @@ final class FocusPage extends Page {
 
     /** A sheet that slides up with everything about the next session. */
     private void openSettings() {
-        final Dialog sheet = new Dialog(a);
-        sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        ScrollView scroll = new ScrollView(a);
-        final LinearLayout box = Ui.column(a);
-        box.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 16), Ui.dp(a, 24));
-        scroll.addView(box);
-        GradientDrawable back = Ui.round(a, Ui.BACKGROUND, 28);
-        float r = Ui.dp(a, 28);
-        back.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-        scroll.setBackground(back);
-        sheet.setContentView(scroll);
-        fill(box, sheet);
-        Window w = sheet.getWindow();
-        w.setBackgroundDrawable(new ColorDrawable(0));
-        w.setGravity(Gravity.BOTTOM);
-        w.setWindowAnimations(android.R.style.Animation_InputMethod);
-        sheet.show();
-        w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+        LinearLayout box = Ui.column(a);
+        fill(box, Ui.sheet(a, box));
     }
 
     private void fill(final LinearLayout box, final Dialog sheet) {

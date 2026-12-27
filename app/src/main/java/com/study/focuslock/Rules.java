@@ -108,6 +108,7 @@ final class Rules {
         Rule old = get(c, rule.target);
         if (old != null && !old.editable(now(c))) return false;
         rule.rollDay(day(now(c)));
+        checked.remove(rule.target);   // count today's use again at once
         map(c).put(rule.target, rule);
         save(c);
         return true;

@@ -29,7 +29,8 @@ final class Engine {
         int oldBoot = session.boot;
         Session.Result r = session.advance(now(), bootCount(c));
         pendingFocus += r.focusedMs;
-        if (r.finished) Store.prefs(c).edit().putLong("done", session.focusMs * session.rounds).apply();
+        if (r.finished) Store.prefs(c).edit().putLong("done",
+                session.focusMs * session.rounds + Store.prefs(c).getLong("extra", 0)).apply();
         if (r.emergencyEnded) {
             persist(c);
             schedule(c);
@@ -60,7 +61,7 @@ final class Engine {
     static boolean start(Context c, long focus, long brk, int rounds, boolean strict, int emergencyPercent) {
         Session s = sync(c);
         if (!s.start(focus, brk, rounds, strict, emergencyPercent, now(), bootCount(c))) return false;
-        Store.prefs(c).edit().remove("done").apply();
+        Store.prefs(c).edit().remove("done").remove("extra").apply();
         changed(c);
         return true;
     }
@@ -76,7 +77,10 @@ final class Engine {
     }
 
     static void addMinutes(Context c, int minutes) {
-        if (sync(c).addTime(minutes * Session.MINUTE)) changed(c);
+        if (!sync(c).addTime(minutes * Session.MINUTE)) return;
+        long extra = Store.prefs(c).getLong("extra", 0) + minutes * Session.MINUTE;
+        Store.prefs(c).edit().putLong("extra", extra).apply();
+        changed(c);
     }
 
     static void stop(Context c) {
