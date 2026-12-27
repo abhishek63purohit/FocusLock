@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().setStatusBarColor(Ui.BACKGROUND);
-        getWindow().setNavigationBarColor(Ui.CARD);
+        getWindow().setNavigationBarColor(Ui.BACKGROUND);
         pages[FOCUS] = new FocusPage(this);
         pages[APPS] = new AppsPage(this);
         pages[LIMITS] = new LimitsPage(this);
@@ -64,15 +64,18 @@ public class MainActivity extends Activity {
         page.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 28));
         scroll.addView(page);
         root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        root.addView(navigation());
+        LinearLayout.LayoutParams floating = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        floating.setMargins(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 10));
+        root.addView(navigation(), floating);
         setContentView(root);
         if (!serviceOn()) tab = SETUP;
     }
 
     private LinearLayout navigation() {
         LinearLayout bar = new LinearLayout(this);
-        bar.setBackground(Ui.round(this, Ui.CARD, 0));
-        bar.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 6));
+        bar.setBackground(Ui.round(this, Ui.CARD, 30));
+        bar.setPadding(Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 8));
         for (int i = 0; i < NAMES.length; i++) {
             final int which = i;
             LinearLayout item = Ui.column(this);
@@ -103,8 +106,8 @@ public class MainActivity extends Activity {
         root.setBackground(Ui.backdrop(color));
         for (int i = 0; i < NAMES.length; i++) {
             boolean on = i == tab;
-            icons[i].color(on ? Ui.TEXT : Ui.MUTED);
-            icons[i].setBackground(Ui.round(this, on ? Ui.alpha(color, 0x66) : 0x00000000, 16));
+            icons[i].color(on ? Ui.on(color) : Ui.MUTED);
+            icons[i].setBackground(Ui.round(this, on ? color : 0x00000000, 16));
             labels[i].setTextColor(on ? Ui.TEXT : Ui.MUTED);
         }
         page.removeAllViews();
@@ -119,6 +122,21 @@ public class MainActivity extends Activity {
     private void showInRecents() {
         ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
         for (ActivityManager.AppTask task : am.getAppTasks()) task.setExcludeFromRecents(false);
+    }
+
+    private long leftAt;
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        // on opening the app, not on every quick trip to Settings and back
+        if (serviceOn() && (leftAt == 0 || Engine.now() - leftAt > 60_000)) Quotes.show(this);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        leftAt = Engine.now();
     }
 
     @Override

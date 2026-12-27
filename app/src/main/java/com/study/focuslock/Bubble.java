@@ -27,7 +27,7 @@ final class Bubble {
         int color = Ui.stateColor(s);
         String text = s.emergency ? "SOS " + Engine.clock(s.emergencyLeftMs) : Engine.clock(s.remainingMs);
         if (view == null) {
-            view = Ui.bold(service, text, 15, Ui.TEXT);
+            view = Ui.bold(service, text, 15, Ui.on(color));
             view.setPadding(Ui.dp(service, 16), Ui.dp(service, 10), Ui.dp(service, 16), Ui.dp(service, 10));
             view.setBackground(Ui.pill(service, color));
             lastColor = color;
@@ -69,6 +69,7 @@ final class Bubble {
             return;
         }
         view.setText(text);
+        view.setTextColor(Ui.on(color));
         if (color != lastColor) {
             view.setBackground(Ui.pill(service, color));
             lastColor = color;

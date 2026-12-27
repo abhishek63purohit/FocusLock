@@ -3,6 +3,7 @@ package com.study.focuslock;
 import android.app.Dialog;
 import android.content.Intent;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -101,7 +102,7 @@ final class FocusPage extends Page {
             LinearLayout dots = Ui.line(a);
             dots.setGravity(Gravity.CENTER);
             for (int i = 1; i <= Math.min(s.rounds, 12); i++) {
-                android.view.View dot = new android.view.View(a);
+                View dot = new View(a);
                 dot.setBackground(Ui.round(a, i < s.round ? Ui.stateColor(s)
                         : i == s.round ? Ui.TEXT : Ui.RAISED, 4));
                 LinearLayout.LayoutParams lp = Ui.fixed(a, i == s.round ? 22 : 8, 8);
@@ -170,30 +171,69 @@ final class FocusPage extends Page {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         String hello = hour < 5 ? "Late night focus" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon"
                 : "Good evening";
-        page.addView(Ui.bold(a, hello, 28, Ui.TEXT));
         int streak = StatsData.streak(a);
-        page.addView(Ui.text(a, streak > 0 ? streak + " day streak. Keep it going." : "One session at a time.",
-                14, Ui.MUTED));
+        LinearLayout head = Ui.line(a);
+        head.addView(Ui.bold(a, hello, 26, Ui.TEXT), Ui.grow());
+        if (streak > 0) head.addView(Ui.tag(a, streak + " day streak", Ui.WARN));
+        page.addView(head);
 
         final int target = Store.prefs(a).getInt("goal_min", 180);
-        RingView goal = new RingView(a);
-        goal.goal(Store.stat(a, "focus", System.currentTimeMillis()), target * Session.MINUTE);
-        goal.setOnClickListener(v -> Ui.type(a, "Daily focus goal", " min", target, 15, 720, minutes -> {
+        RingView dial = new RingView(a);
+        dial.goal(Store.stat(a, "focus", System.currentTimeMillis()), target * Session.MINUTE);
+        dial.setOnClickListener(v -> Ui.type(a, "Daily focus goal", " min", target, 15, 720, minutes -> {
             Store.prefs(a).edit().putInt("goal_min", minutes).apply();
             a.render();
         }));
-        Ui.add(page, goal, 8);
-        page.addView(Ui.centered(Ui.text(a, "Focused today. Tap the ring to change your goal.", 12, Ui.MUTED)));
+        Ui.add(page, dial, 10);
+        page.addView(Ui.centered(Ui.text(a, "Tap the dial to change your goal", 12, Ui.MUTED)));
 
         final boolean usage = a.usageAccess();
-        LinearLayout screen = Ui.card(a);
-        screen.addView(Ui.bold(a, usage ? StatsMath.duration(StatsData.today(a)) : "Screen time", 22, Ui.TEXT));
-        screen.addView(Ui.text(a, usage ? "Screen time today  ›" : "Allow usage access to see it  ›", 13, Ui.MUTED));
-        screen.setOnClickListener(v -> a.goTo(usage ? MainActivity.STATS : MainActivity.SETUP));
-        Ui.springy(screen);
-        Ui.add(page, screen, 16);
+        LinearLayout tiles = new LinearLayout(a);
+        LinearLayout.LayoutParams wide = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1.4f);
+        wide.rightMargin = Ui.dp(a, 10);
+        tiles.addView(tile(usage ? StatsMath.duration(StatsData.today(a)) : "Allow",
+                usage ? "Screen time today" : "usage access", usage ? MainActivity.STATS : MainActivity.SETUP), wide);
+        tiles.addView(tile(String.valueOf(Store.allowed(a).size()), "Study apps", MainActivity.APPS),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
+        Ui.add(page, tiles, 18);
+        Ui.add(page, week(target * Session.MINUTE), 10);
 
-        Ui.add(page, Ui.primary(a, "Start focus timer  ▶", strict ? Ui.PURPLE : Ui.ACCENT, this::openSettings), 22);
+        Ui.add(page, Ui.primary(a, "Start focus", strict ? Ui.PURPLE : Ui.ACCENT, this::openSettings), 18);
+    }
+
+    private View tile(String value, String name, int tab) {
+        LinearLayout card = Ui.card(a);
+        card.addView(Ui.bold(a, value, 24, Ui.TEXT));
+        card.addView(Ui.text(a, name, 13, Ui.MUTED));
+        card.setOnClickListener(v -> a.goTo(tab));
+        Ui.springy(card);
+        return card;
+    }
+
+    /** Focused time on each of the last seven days; a full bar is the daily goal or the best day. */
+    private View week(long target) {
+        long now = System.currentTimeMillis(), day = 24 * 60 * Session.MINUTE, top = target;
+        long[] done = new long[7];
+        for (int i = 0; i < 7; i++) {
+            done[i] = Store.stat(a, "focus", now - (6 - i) * day);
+            top = Math.max(top, done[i]);
+        }
+        LinearLayout card = Ui.card(a);
+        card.addView(Ui.heading(a, "Your week"));
+        LinearLayout bars = new LinearLayout(a);
+        for (int i = 0; i < 7; i++) {
+            LinearLayout column = Ui.column(a);
+            column.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            View bar = new View(a);
+            bar.setBackground(Ui.round(a, done[i] == 0 ? Ui.RAISED : done[i] >= target ? Ui.GOOD : Ui.ACCENT, 6));
+            column.addView(bar, Ui.fixed(a, 16, 6 + (int) (54 * done[i] / top)));
+            String name = new java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault())
+                    .format(new Date(now - (6 - i) * day));
+            column.addView(Ui.centered(Ui.text(a, name, 11, i == 6 ? Ui.TEXT : Ui.MUTED)));
+            bars.addView(column, new LinearLayout.LayoutParams(0, Ui.dp(a, 82), 1));
+        }
+        Ui.add(card, bars, 8);
+        return card;
     }
 
     /** A sheet that slides up with everything about the next session. */
@@ -274,7 +314,7 @@ final class FocusPage extends Page {
         words.addView(Ui.heading(a, name));
         words.addView(Ui.text(a, about, 12, Ui.MUTED));
         line.addView(words, Ui.grow());
-        Switch sw = new Switch(a);
+        Switch sw = Ui.toggle(a);
         sw.setChecked(value);
         sw.setOnCheckedChangeListener((b, on) -> pick.pick(on ? 1 : 0));
         line.addView(sw);
@@ -299,7 +339,7 @@ final class FocusPage extends Page {
             a.render();
         }));
         Ui.add(page, card, 0);
-        page.addView(new android.view.View(a), Ui.fixed(a, 1, 18));
+        page.addView(new View(a), Ui.fixed(a, 1, 18));
     }
 
     private void start(Dialog sheet) {

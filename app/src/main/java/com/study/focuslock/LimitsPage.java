@@ -148,7 +148,7 @@ final class LimitsPage extends Page {
         words.addView(Ui.heading(a, "Strict"));
         words.addView(Ui.text(a, "No removing, changing or uninstalling", 12, Ui.MUTED));
         line.addView(words, Ui.grow());
-        Switch sw = new Switch(a);
+        Switch sw = Ui.toggle(a);
         sw.setChecked(strict);
         sw.setOnCheckedChangeListener((b, on) -> { strict = on; a.render(); });
         line.addView(sw);

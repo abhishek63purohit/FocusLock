@@ -4,17 +4,13 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RectF;
 import android.graphics.Typeface;
-import android.graphics.SweepGradient;
-import android.graphics.Matrix;
 import android.view.View;
 
 /** The animated countdown ring. Its colour follows what is happening. */
 final class RingView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF box = new RectF();
-    private float shown = 0, goal = 1, pulse = 0;
+    private float shown = 0, goal = 1;
     private int color = Ui.ACCENT;
     private String time = "", label = "";
     private ValueAnimator animator;
@@ -25,30 +21,25 @@ final class RingView extends View {
     void goal(long done, long target) {
         color = done >= target ? Ui.GOOD : Ui.ACCENT;
         time = StatsMath.duration(done);
-        label = "GOAL " + StatsMath.duration(target);
-        goal = Math.min(1f, done / (float) target);
-        invalidate();
+        label = "of " + StatsMath.duration(target) + " goal";
+        moveTo(Math.min(1f, done / (float) target));
     }
 
     void set(Session s) {
         color = Ui.stateColor(s);
         time = Engine.clock(s.emergency ? s.emergencyLeftMs : s.remainingMs);
-        label = s.emergency ? "EMERGENCY" : s.inBreak ? "BREAK" : s.paused ? "PAUSED" : "FOCUS";
-        goal = s.totalMs > 0 ? Math.min(1f, s.remainingMs / (float) s.totalMs) : 0;
-        invalidate();
+        label = s.emergency ? "Emergency" : s.inBreak ? "Break" : s.paused ? "Paused" : "Focus";
+        moveTo(s.totalMs > 0 ? Math.min(1f, s.remainingMs / (float) s.totalMs) : 0);
     }
 
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        animator = ValueAnimator.ofFloat(0f, 1f);
-        animator.setDuration(2400);
-        animator.setRepeatCount(ValueAnimator.INFINITE);
-        animator.setRepeatMode(ValueAnimator.REVERSE);
+    private void moveTo(float target) {
+        goal = target;
+        if (animator != null) animator.cancel();
+        animator = ValueAnimator.ofFloat(shown, goal);
+        animator.setDuration(600);
         animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
             public void onAnimationUpdate(ValueAnimator a) {
-                pulse = (Float) a.getAnimatedValue();
-                shown += (goal - shown) * 0.08f;
+                shown = (Float) a.getAnimatedValue();
                 invalidate();
             }
         });
@@ -58,49 +49,46 @@ final class RingView extends View {
     @Override
     protected void onDetachedFromWindow() {
         if (animator != null) animator.cancel();
+        shown = goal;
         super.onDetachedFromWindow();
     }
 
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
-        setMeasuredDimension(MeasureSpec.getSize(widthSpec), Ui.dp(getContext(), 260));
+        setMeasuredDimension(MeasureSpec.getSize(widthSpec), Ui.dp(getContext(), 272));
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        float cx = getWidth() / 2f, cy = getHeight() / 2f, radius = Ui.dp(getContext(), 108);
-        float stroke = Ui.dp(getContext(), 14);
-        box.set(cx - radius, cy - radius, cx + radius, cy + radius);
+        Context c = getContext();
+        float cx = getWidth() / 2f, cy = getHeight() / 2f;
+        float outer = Ui.dp(c, 130), inner = outer - Ui.dp(c, 18);
 
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor((color & 0x00FFFFFF) | (((int) (18 + 22 * pulse)) << 24));
-        canvas.drawCircle(cx, cy, radius + stroke + Ui.dp(getContext(), 6) * pulse, paint);
-        paint.setColor(Ui.BACKGROUND);
-        canvas.drawCircle(cx, cy, radius, paint);
+        paint.setColor(Ui.alpha(color, 0x14));
+        canvas.drawCircle(cx, cy, inner - Ui.dp(c, 12), paint);
 
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(stroke);
-        paint.setColor(Ui.CARD);
-        canvas.drawCircle(cx, cy, radius, paint);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        SweepGradient sweep = new SweepGradient(cx, cy, new int[]{color, Ui.lighten(color), color}, null);
-        Matrix turn = new Matrix();
-        turn.setRotate(-90, cx, cy);
-        sweep.setLocalMatrix(turn);
-        paint.setShader(sweep);
-        paint.setColor(color);
-        canvas.drawArc(box, -90, 360 * shown, false, paint);
-        paint.setShader(null);
-        paint.setStrokeCap(Paint.Cap.BUTT);
+        paint.setStrokeWidth(Ui.dp(c, 4));
+        int ticks = 60, lit = Math.round(shown * ticks);
+        for (int i = 0; i < ticks; i++) {
+            double angle = Math.PI * 2 * i / ticks - Math.PI / 2;
+            float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
+            float from = i % 5 == 0 ? inner - Ui.dp(c, 5) : inner;
+            paint.setColor(i < lit ? Ui.mix(Ui.lighten(color), color, i / (float) ticks) : Ui.RAISED);
+            canvas.drawLine(cx + cos * from, cy + sin * from, cx + cos * outer, cy + sin * outer, paint);
+        }
 
         paint.setStyle(Paint.Style.FILL);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setColor(Ui.TEXT);
-        paint.setTextSize(Ui.dp(getContext(), time.length() > 5 ? 40 : 52));
-        paint.setTypeface(Typeface.DEFAULT_BOLD);
-        canvas.drawText(time, cx, cy + Ui.dp(getContext(), 14), paint);
+        paint.setTextSize(Ui.dp(c, time.length() > 5 ? 42 : 58));
+        paint.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        canvas.drawText(time, cx, cy + Ui.dp(c, 14), paint);
         paint.setColor(color);
-        paint.setTextSize(Ui.dp(getContext(), 13));
-        canvas.drawText(label, cx, cy + Ui.dp(getContext(), 46), paint);
+        paint.setTextSize(Ui.dp(c, 15));
+        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        canvas.drawText(label, cx, cy + Ui.dp(c, 46), paint);
     }
 }

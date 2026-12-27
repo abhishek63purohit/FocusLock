@@ -1,5 +1,8 @@
 package com.study.focuslock;
 
+import android.widget.Switch;
+import android.graphics.drawable.StateListDrawable;
+import android.graphics.drawable.InsetDrawable;
 import java.util.List;
 import java.util.ArrayList;
 import android.widget.SeekBar;
@@ -24,9 +27,9 @@ import java.util.Set;
 
 /** The design system: colours, type, cards, controls and small animations. */
 final class Ui {
-    static final int BACKGROUND = 0xFF0B0F17, CARD = 0xFF151D2C, RAISED = 0xFF222E44, LINE = 0x1FFFFFFF,
-            TEXT = 0xFFF4F7FB, MUTED = 0xFF93A1B8, ACCENT = 0xFF4F7CFF, GOOD = 0xFF22C58B, BAD = 0xFFE5534B,
-            WARN = 0xFFE08A1E, PURPLE = 0xFF8B5CF6;
+    static final int BACKGROUND = 0xFF101426, CARD = 0xFF1A2038, RAISED = 0xFF262E4D, LINE = 0x14FFFFFF,
+            TEXT = 0xFFF3F1EA, MUTED = 0xFF9AA0BF, ACCENT = 0xFFFFB547, GOOD = 0xFF5AD8B5, BAD = 0xFFFF6B6B,
+            WARN = 0xFFFF9457, PURPLE = 0xFFA58BFF, INK = 0xFF14182B;
     /** Chart colours, checked to stay apart for colour-blind eyes. */
     static final int PRODUCTIVE = 0xFF3987E5, DISTRACTING = 0xFFE76624, NEUTRAL = 0xFF64748B;
 
@@ -63,12 +66,36 @@ final class Ui {
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
-    /** Dark background with a soft glow of the current colour at the top. */
+    /** Ink background with lamplight of the current colour from the top. */
     static GradientDrawable backdrop(int color) {
-        int top = 0xFF000000 | ((((color >> 16) & 255) / 5) << 16) | ((((color >> 8) & 255) / 5) << 8)
-                | ((color & 255) / 5 + 12);
         return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{top, BACKGROUND, BACKGROUND, BACKGROUND});
+                new int[]{mix(color, BACKGROUND, 0.16f), BACKGROUND, BACKGROUND});
+    }
+
+    /** Dark text on light colours, light text on dark ones. */
+    static int on(int color) {
+        int light = (((color >> 16) & 255) * 3 + ((color >> 8) & 255) * 6 + (color & 255)) / 10;
+        return light > 135 ? INK : TEXT;
+    }
+
+    /** A switch in the app's own shape. */
+    static Switch toggle(Context c) {
+        Switch s = new Switch(c);
+        StateListDrawable thumb = new StateListDrawable(), track = new StateListDrawable();
+        for (boolean checked : new boolean[]{true, false}) {
+            int[] state = checked ? new int[]{android.R.attr.state_checked} : new int[]{};
+            GradientDrawable knob = round(c, checked ? INK : MUTED, 12);
+            knob.setSize(dp(c, 22), dp(c, 22));
+            thumb.addState(state, new InsetDrawable(knob, dp(c, 4)));
+            GradientDrawable rail = round(c, checked ? GOOD : RAISED, 15);
+            rail.setSize(dp(c, 54), dp(c, 30));
+            track.addState(state, rail);
+        }
+        s.setThumbDrawable(thumb);
+        s.setTrackDrawable(track);
+        s.setBackground(null);
+        s.setSwitchMinWidth(dp(c, 54));
+        return s;
     }
 
     static GradientDrawable round(Context c, int color, int radius) {
@@ -112,7 +139,7 @@ final class Ui {
     static LinearLayout card(Context c) {
         LinearLayout l = column(c);
         l.setPadding(dp(c, 18), dp(c, 16), dp(c, 18), dp(c, 18));
-        l.setBackground(outline(c, CARD, LINE, 24));
+        l.setBackground(round(c, CARD, 22));
         return l;
     }
 
@@ -194,13 +221,13 @@ final class Ui {
 
     /** The one main action on a screen. */
     static TextView primary(Context c, String s, int color, Runnable action) {
-        TextView b = clickable(c, s, 17, TEXT, pill(c, color), action);
+        TextView b = clickable(c, s, 17, on(color), pill(c, color), action);
         b.setPadding(dp(c, 16), dp(c, 17), dp(c, 16), dp(c, 17));
         return b;
     }
 
     static TextView button(Context c, String s, int color, Runnable action) {
-        return clickable(c, s, 14, TEXT, round(c, color, 16), action);
+        return clickable(c, s, 14, on(color), round(c, color, 16), action);
     }
 
     /** A quiet, outlined button for secondary and destructive actions. */
@@ -223,12 +250,12 @@ final class Ui {
         final TextView[] parts = new TextView[names.length];
         for (int i = 0; i < names.length; i++) {
             final int index = i;
-            parts[i] = centered(bold(c, names[i], 13, i == selected ? TEXT : MUTED));
+            parts[i] = centered(bold(c, names[i], 13, i == selected ? on(color) : MUTED));
             parts[i].setPadding(dp(c, 4), dp(c, 10), dp(c, 4), dp(c, 10));
             parts[i].setBackground(round(c, i == selected ? color : 0x00000000, 14));
             parts[i].setOnClickListener(v -> {
                 for (int j = 0; j < parts.length; j++) {
-                    parts[j].setTextColor(j == index ? TEXT : MUTED);
+                    parts[j].setTextColor(j == index ? on(color) : MUTED);
                     parts[j].setBackground(round(c, j == index ? color : 0x00000000, 14));
                 }
                 pick.pick(index);

@@ -156,7 +156,7 @@ final class AppsPage extends Page {
     private void style(View row, IconView tick, boolean on) {
         row.setBackground(Ui.outline(a, on ? Ui.mix(Ui.GOOD, Ui.CARD, 0.16f) : Ui.CARD,
                 on ? Ui.alpha(Ui.GOOD, 0x99) : Ui.LINE, 20));
-        tick.color(on ? Ui.TEXT : 0x00000000);
+        tick.color(on ? Ui.INK : 0x00000000);
         tick.setBackground(on ? Ui.round(a, Ui.GOOD, 15) : Ui.outline(a, 0x00000000, Ui.alpha(Ui.MUTED, 0x88), 15));
     }
 
@@ -181,7 +181,7 @@ final class AppsPage extends Page {
             row.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 20));
             int color = AVATARS[(entry.hashCode() & 0x7fffffff) % AVATARS.length];
             String first = entry.substring(handle && entry.length() > 1 ? 1 : 0);
-            TextView avatar = Ui.centered(Ui.bold(a, first.substring(0, 1).toUpperCase(Locale.ROOT), 18, Ui.TEXT));
+            TextView avatar = Ui.centered(Ui.bold(a, first.substring(0, 1).toUpperCase(Locale.ROOT), 18, Ui.on(color)));
             avatar.setBackground(Ui.round(a, color, 22));
             row.addView(avatar, Ui.fixed(a, 44, 44));
             LinearLayout words = Ui.column(a);
@@ -253,7 +253,7 @@ final class AppsPage extends Page {
         TextView name = Ui.bold(a, label, 15, Ui.TEXT);
         name.setPadding(Ui.dp(a, 14), 0, 0, 0);
         row.addView(name, Ui.grow());
-        Switch sw = new Switch(a);
+        Switch sw = Ui.toggle(a);
         sw.setChecked(Store.flag(a, key, true));
         sw.setEnabled(!locked);
         sw.setOnCheckedChangeListener((b, on) -> {
