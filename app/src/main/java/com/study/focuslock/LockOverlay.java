@@ -70,7 +70,7 @@ final class LockOverlay {
 
         LinearLayout apps = Ui.card(service);
         apps.addView(Ui.heading(service, "Your study apps"));
-        apps.addView(Ui.appGrid(service, Store.allowed(service), new Ui.AppTap() {
+        apps.addView(Ui.appGrid(service, StudyTube.usableApps(service, Engine.sync(service)), new Ui.AppTap() {
             public void tap(String pkg) {
                 Intent launch = service.getPackageManager().getLaunchIntentForPackage(pkg);
                 if (launch != null) service.open(launch);
@@ -115,8 +115,8 @@ final class LockOverlay {
         Ui.add(box, holder, 0);
         TextView title = Ui.text(service, Apps.targetName(service, what), 30, Ui.TEXT);
         title.setGravity(Gravity.CENTER);
-        TextView why = Ui.text(service, (r.limitMs == 0 ? "Blocked completely." : "Today's limit is used up.")
-                + (r.limitMs == 0 ? "" : "\nRenews tomorrow")
+        String reason = r.limitMs == 0 ? "Blocked completely" : "Today's limit is used up.\nRenews tomorrow";
+        TextView why = Ui.text(service, reason
                 + (r.strictNow(Rules.now(service)) ? " (strict)." : "."), 16, Ui.MUTED);
         why.setGravity(Gravity.CENTER);
         box.addView(title);

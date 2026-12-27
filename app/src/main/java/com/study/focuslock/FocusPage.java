@@ -107,7 +107,7 @@ final class FocusPage extends Page {
 
         LinearLayout apps = Ui.card(a);
         apps.addView(Ui.heading(a, "Study apps"));
-        apps.addView(Ui.appGrid(a, Store.allowed(a), pkg -> {
+        apps.addView(Ui.appGrid(a, StudyTube.usableApps(a, s), pkg -> {
             Intent launch = a.getPackageManager().getLaunchIntentForPackage(pkg);
             if (launch != null) a.open(launch);
         }));

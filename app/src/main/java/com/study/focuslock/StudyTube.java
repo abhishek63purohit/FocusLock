@@ -38,6 +38,22 @@ final class StudyTube {
         return s.strict && s.locksApps() && !channels(c).isEmpty();
     }
 
+    /** The study apps, plus YouTube while the channel filter is guarding it. */
+    static Set<String> usableApps(Context c, Session s) {
+        Set<String> set = Store.allowed(c);
+        if (on(c, s)) set.add(FeedBlocker.YOUTUBE);
+        return set;
+    }
+
+    /** Was the last video seen from a study channel? */
+    boolean approved() { return approved; }
+
+    /** Forgets the last video, so one session's approval does not carry into the next. */
+    void reset() {
+        approved = blocked = false;
+        unknownSince = 0;
+    }
+
     void check(AccessibilityNodeInfo root) {
         if (Engine.now() - lastCheck < 800) return;
         lastCheck = Engine.now();
@@ -96,7 +112,7 @@ final class StudyTube {
         Toast.makeText(service, "Not a study channel", Toast.LENGTH_SHORT).show();
     }
 
-    private void pause() {
+    void pause() {
         if (Engine.now() - lastPause < 700) return;
         lastPause = Engine.now();
         android.media.AudioManager audio =

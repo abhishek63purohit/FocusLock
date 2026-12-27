@@ -12,13 +12,11 @@ import java.util.Set;
 
 final class LimitsPage extends Page {
     private static final long DAY = 24 * 60 * Session.MINUTE;
-    private static final long[] LENGTHS = {DAY, 3 * DAY, 7 * DAY, 30 * DAY};
-    private static final String[] LENGTH_NAMES = {"1 day", "3 days", "7 days", "30 days"};
 
     // the "new limit" form
     private boolean adding, daily, strict;
     private String target;
-    private int length, minutes, passes, passMinutes;
+    private int days, minutes, passes, passMinutes;
 
     LimitsPage(MainActivity a) { super(a); }
 
@@ -51,7 +49,7 @@ final class LimitsPage extends Page {
             target = null;
             daily = true;
             strict = false;
-            length = 0;
+            days = 1;
             minutes = 120;
             passes = 0;
             passMinutes = 5;
@@ -156,7 +154,8 @@ final class LimitsPage extends Page {
         line.addView(sw);
         lock.addView(line);
         if (strict) {
-            Ui.add(lock, Ui.segmented(a, LENGTH_NAMES, length, Ui.PURPLE, i -> length = i), 10);
+            Ui.add(lock, Ui.stepper(a, "Strict for (days)", "", days, 1, 30, 1,
+                    v -> { days = v; a.render(); }), 10);
         }
         Ui.add(page, lock);
 
@@ -193,7 +192,7 @@ final class LimitsPage extends Page {
         Runnable go = () -> {
             Rule r = new Rule(target);
             r.limitMs = daily ? minutes * Session.MINUTE : 0;
-            r.endsAt = strict ? Rules.now(a) + LENGTHS[length] : 0;
+            r.endsAt = strict ? Rules.now(a) + days * DAY : 0;
             r.passes = passes;
             r.passMs = passMinutes * Session.MINUTE;
             r.strict = strict;
@@ -203,7 +202,7 @@ final class LimitsPage extends Page {
         };
         if (!strict) go.run();
         else a.confirm("Start strict limit?", Apps.targetName(a, target) + " is in strict mode for "
-                + Ui.left(LENGTHS[length]) + ". You cannot change or remove this limit, and FocusLock cannot be "
-                + "uninstalled or updated until then.", "Start", go);
+                + days + (days == 1 ? " day" : " days") + ". You cannot change or remove this limit or uninstall "
+                + "the app, and FocusLock cannot be uninstalled or updated until then.", "Start", go);
     }
 }

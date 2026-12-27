@@ -108,7 +108,8 @@ final class AppsPage extends Page {
     private View channels(boolean locked) {
         LinearLayout card = Ui.card(a);
         card.addView(Ui.heading(a, "YouTube study channels"));
-        card.addView(Ui.text(a, "In a strict session only these can play. Shorts are blocked.", 12, Ui.MUTED));
+        card.addView(Ui.text(a, "In a strict session only these can play, and they do not use up a YouTube "
+                + "limit. Shorts are blocked.", 12, Ui.MUTED));
         final Set<String> set = StudyTube.channels(a);
         for (final String handle : new java.util.TreeSet<>(set)) {
             Ui.add(card, Ui.text(a, handle, 15, Ui.TEXT), 10);
@@ -120,6 +121,12 @@ final class AppsPage extends Page {
             }), 4);
         }
         if (locked) return card;
+        Rule limit = Rules.get(a, FeedBlocker.YOUTUBE);
+        if (limit != null && limit.strictNow(Rules.now(a))) {
+            // A new channel would be a way around the strict limit.
+            Ui.add(card, Ui.text(a, "No new channels while YouTube has a strict limit.", 13, Ui.WARN), 10);
+            return card;
+        }
         final EditText input = new EditText(a);
         input.setHint("@PW-JEEWallah");
         input.setSingleLine(true);
@@ -128,13 +135,12 @@ final class AppsPage extends Page {
         Ui.add(card, input, 10);
         Ui.add(card, Ui.button(a, "Add channel", Ui.ACCENT, () -> {
             if (Engine.sync(a).active) return;
-            String h = input.getText().toString().trim().toLowerCase(Locale.ROOT);
-            if (h.startsWith("@")) h = h.substring(1);
-            if (h.isEmpty() || h.contains(" ")) {
-                a.toast("Type the @handle, without spaces");
+            String handle = Links.handle(input.getText().toString());
+            if (handle == null) {
+                a.toast("Type the @handle, or paste the channel's link");
                 return;
             }
-            set.add("@" + h);
+            set.add(handle);
             StudyTube.setChannels(a, set);
             a.render();
         }), 8);

@@ -25,7 +25,7 @@ public class BlockerService extends AccessibilityService {
     private FeedBlocker feeds;
     private StudyTube study;
     private Set<String> essentials, launchers;
-    private long graceUntil, lastHome, lastFeedCheck, lastTick, lastBackOut;
+    private long graceUntil, lastHome, lastFeedCheck, lastTick, lastBackOut, lastFloating;
 
     private final Runnable tick = new Runnable() {
         @Override
@@ -96,6 +96,8 @@ public class BlockerService extends AccessibilityService {
         PowerManager power = (PowerManager) getSystemService(Context.POWER_SERVICE);
         AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         boolean screenOff = !power.isInteractive() || kg.isKeyguardLocked();
+        boolean studying = StudyTube.on(this, s);
+        if (!studying) study.reset();
         // Never cover the unlock screen or a ringing phone.
         if (screenOff || audio.getMode() == AudioManager.MODE_RINGTONE) {
             if (screenOff && s.emergency) Engine.toggleEmergency(this);   // keep the unused emergency time
@@ -106,6 +108,8 @@ public class BlockerService extends AccessibilityService {
 
         if (s.active && !panel.isShowing() && !MainActivity.visible) bubble.show(s);
         else bubble.hide();
+
+        if (Engine.now() >= graceUntil) holdFloating(s, audio, passed);
 
         if (panel.isShowing()) {
             if (panel.isStale(s)) {
@@ -154,8 +158,7 @@ public class BlockerService extends AccessibilityService {
         }
         // 3. Focus session: only the selected apps. The home screen stays usable.
         if (s.locksApps()) {
-            Set<String> allowed = Store.allowed(this);
-            if (StudyTube.on(this, s)) allowed.add(FeedBlocker.YOUTUBE);
+            Set<String> allowed = StudyTube.usableApps(this, s);
             boolean bad = s.strict && splitScreen();
             for (String pkg : front.keySet()) {
                 if (essentials.contains(pkg) || launchers.contains(pkg)) continue;
@@ -171,6 +174,11 @@ public class BlockerService extends AccessibilityService {
         // 4. Limits on whole apps.
         for (String pkg : front.keySet()) {
             if (essentials.contains(pkg) || launchers.contains(pkg)) continue;
+            if (studying && pkg.equals(FeedBlocker.YOUTUBE)) {
+                // Study videos neither use up a YouTube limit nor are locked by it.
+                if (passed > 0) Store.addStat(this, "study", passed);
+                continue;
+            }
             Rule rule = Rules.get(this, pkg);
             if (rule == null) continue;
             if (rule.blocked(Rules.now(this))) {
@@ -181,9 +189,19 @@ public class BlockerService extends AccessibilityService {
             }
             if (passed > 0) Rules.use(this, rule, passed);
         }
+        // YouTube in the browser would get around both the limit and the channel filter.
+        AccessibilityNodeInfo chrome = front.get(FeedBlocker.CHROME);
+        if (chrome != null && feeds.onYouTube(chrome)) {
+            Rule limit = Rules.get(this, FeedBlocker.YOUTUBE);
+            if (studying || (limit != null && limit.blocked(Rules.now(this)))) {
+                feeds.leave("YouTube is locked in the browser too");
+                return;
+            }
+            if (limit != null && passed > 0) Rules.use(this, limit, passed);
+        }
         // 5. Study mode: in YouTube only the chosen channels, and never Shorts.
         AccessibilityNodeInfo tube = front.get(FeedBlocker.YOUTUBE);
-        if (tube != null && StudyTube.on(this, s)) {
+        if (tube != null && studying) {
             if (feeds.detect(FeedBlocker.YOUTUBE, tube) != null) feeds.leave();
             else study.check(tube);
             return;
@@ -210,9 +228,39 @@ public class BlockerService extends AccessibilityService {
         }
     }
 
-    /** An "Uninstall" button next to the name of an app under strict mode. */
+    /**
+     * A video shrunk into a floating window stays on screen after Home, so it is paused
+     * if it should be locked, and counted against its limit if not.
+     */
+    private void holdFloating(Session s, AudioManager audio, long passed) {
+        if (!s.locksApps() && Rules.all(this).isEmpty()) return;
+        for (AccessibilityWindowInfo w : getWindows()) {
+            if (!w.isInPictureInPictureMode()) continue;
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null || root.getPackageName() == null) continue;
+            String pkg = root.getPackageName().toString();
+            boolean studyVideo = pkg.equals(FeedBlocker.YOUTUBE) && StudyTube.on(this, s);
+            Rule rule = Rules.get(this, pkg);
+            boolean locked = studyVideo ? !study.approved()
+                    : (s.locksApps() && watchesContent(pkg) && !Store.allowed(this).contains(pkg))
+                    || (rule != null && rule.blocked(Rules.now(this)));
+            if (!audio.isMusicActive()) continue;
+            if (locked) {
+                study.pause();
+                if (Engine.now() - lastFloating > 5000) {
+                    lastFloating = Engine.now();
+                    toast("Locked. Close the floating video window.");
+                }
+            } else if (!studyVideo && rule != null && passed > 0) {
+                Rules.use(this, rule, passed);
+            }
+        }
+    }
+
+    /** An uninstall button, or the app info page, of an app under strict mode. */
     private boolean removesStrictApp(AccessibilityNodeInfo root) {
-        if (!mentions(root, "Uninstall")) return false;
+        // "Force stop" marks the app info page, where an app can also be disabled.
+        if (!mentions(root, "Uninstall") && !mentions(root, "Force stop")) return false;
         long now = Rules.now(this);
         for (Rule r : Rules.all(this)) {
             if (r.strictNow(now) && !r.target.startsWith("feed:")

@@ -15,7 +15,7 @@ final class FeedBlocker {
     static final String YOUTUBE = "com.google.android.youtube";
     static final String INSTAGRAM = "com.instagram.android";
     static final String SNAPCHAT = "com.snapchat.android";
-    private static final String CHROME = "com.android.chrome";
+    static final String CHROME = "com.android.chrome";
 
     private static final String[] SHORTS = {"reel_recycler", "reel_player_page_container", "reel_watch_fragment_root"};
     private static final String[] REELS = {"clips_viewer_view_pager"};
@@ -62,8 +62,19 @@ final class FeedBlocker {
         return null;
     }
 
-    /** Back first. If the feed is still there after two tries, go Home. */
-    void leave() {
+    /** Is Chrome showing a YouTube page? */
+    boolean onYouTube(AccessibilityNodeInfo root) {
+        for (AccessibilityNodeInfo n : root.findAccessibilityNodeInfosByViewId(CHROME + ":id/url_bar")) {
+            CharSequence text = n.getText();
+            if (text != null && !n.isFocused() && Links.isYouTube(text.toString())) return true;
+        }
+        return false;
+    }
+
+    void leave() { leave("Short videos are blocked"); }
+
+    /** Back first. If the page is still there after two tries, go Home. */
+    void leave(String message) {
         long now = Engine.now();
         if (now - lastBack < 900) return;
         if (now - firstBack > 5000) {
@@ -76,7 +87,7 @@ final class FeedBlocker {
                 ? AccessibilityService.GLOBAL_ACTION_HOME : AccessibilityService.GLOBAL_ACTION_BACK);
         if (backs == 1) {
             Store.addStat(service, "reels", 1);
-            Toast.makeText(service, "Short videos are blocked", Toast.LENGTH_SHORT).show();
+            Toast.makeText(service, message, Toast.LENGTH_SHORT).show();
         }
     }
 }

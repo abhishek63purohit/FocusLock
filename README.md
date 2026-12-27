@@ -9,7 +9,7 @@ A study lock for the Redmi Note 9 (Android 10 to 12, MIUI).
 3. Check that `.github/workflows/build.yml` was uploaded. Some computers hide folders starting with a dot.
    If it is missing: **Add file > Create new file**, type that exact path as the name, paste the file's contents.
 4. Open the **Actions** tab, wait for **Build APK** to get a green tick (a few minutes).
-5. Open that run, download **FocusLock-apk**, unzip it, and send `app-debug.apk` to your phone.
+5. Open that run, download **FocusLock-apk**, unzip it, and send `app-release.apk` to your phone.
 6. Tap the APK. Allow "Install unknown apps" when asked. If Play Protect warns you, that is because the app
    is not from the Play Store and uses accessibility; choose to install anyway.
 
@@ -20,6 +20,7 @@ Open FocusLock and work down the **Setup** tab: Accessibility, Usage access, Aut
 Battery, Uninstall protection. Then:
 - In recent apps, long-press FocusLock and tap the padlock so MIUI does not clear it.
 - Turn off Picture-in-picture for YouTube (search "picture-in-picture" in Settings).
+- In YouTube, turn off Autoplay.
 - Pick your study apps on the **Apps** tab. Add Camera, Gallery or Files too if you need them while studying.
 
 ## Updating from an earlier version
@@ -39,7 +40,7 @@ few days; FocusLock keeps the daily screen-time totals from the days you opened 
 3. Use emergency time, then end it. The countdown should have waited.
 4. Open YouTube Shorts, Instagram Reels and Snapchat Spotlight. Each should be closed.
 5. Let the session finish: you should get a "Session complete" screen.
-6. On **Limits**, make a "10 min test" rule with a 1 minute daily limit and check the pass works.
+6. On **Limits**, give an app a 1 minute daily limit with strict off and one pass, and check the lock and the pass.
 7. Check that an incoming call can be answered.
 8. Only then try strict mode or a strict limit, first with the shortest option.
 
@@ -56,10 +57,15 @@ few days; FocusLock keeps the daily screen-time totals from the days you opened 
 
 - Emergency time is a share (0 to 20%) of total focus time. The countdown waits while you use it.
   Short videos stay blocked. Locking the phone ends it and keeps what is unused.
-- **Limits** are separate from sessions: block completely, or a daily limit, for 10 minutes to 7 days, with
-  emergency passes that refill each day. Only the time used after you create a limit counts.
-- A **strict limit** cannot be edited or removed. While one runs, settings screens that mention FocusLock
-  are blocked, and you cannot update the app.
+- **Limits** are separate from sessions: a daily limit or block completely, with emergency passes. The limit
+  renews at midnight and stays until you remove it. With Usage access on, time already used today counts.
+- **Strict** (1 to 30 days): the limit cannot be edited or removed, the limited app's uninstall and app info
+  screens are blocked, and FocusLock cannot be uninstalled or updated. After the last day the limit stays,
+  but you can remove it again.
+- **YouTube study channels** (strict sessions only): add @handles on the Apps tab. Other videos and Shorts are
+  closed. Study videos do not use up a YouTube limit. New channels cannot be added while YouTube has a strict
+  limit. YouTube must be in English. Turn Autoplay off: in full screen the channel cannot be read.
+- When YouTube is locked, it is also closed in Chrome. Other browsers are not checked.
 - A session is limited to 12 hours. Phone, incoming calls and the clock always work.
 
 ## Limits of the app

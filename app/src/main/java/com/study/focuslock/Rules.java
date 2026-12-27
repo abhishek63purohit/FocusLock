@@ -82,6 +82,7 @@ final class Rules {
             list.add(new UsageMath.Ev(e.getPackageName(), e.getClassName(), e.getEventType(), e.getTimeStamp()));
         }
         Long used = UsageMath.compute(list, start, end).perApp.get(r.target);
+        if (used != null && r.target.equals(FeedBlocker.YOUTUBE)) used -= Store.stat(c, "study", end);
         if (used != null && used > r.usedMs) {
             r.usedMs = used;
             save(c);
