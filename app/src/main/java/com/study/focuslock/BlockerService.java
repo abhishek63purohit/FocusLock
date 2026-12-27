@@ -2,6 +2,10 @@ package com.study.focuslock;
 
 import android.accessibilityservice.AccessibilityService;
 import android.app.KeyguardManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.media.AudioManager;
@@ -19,6 +23,9 @@ import java.util.Set;
 
 /** Watches which app is in front and enforces the focus session and the app limits. */
 public class BlockerService extends AccessibilityService {
+    static boolean running;          // true while Android has this service connected
+    private boolean guarding;        // showing the notification that helps keep us alive
+    private long guardTried;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private LockOverlay panel;
     private Bubble bubble;
@@ -35,6 +42,7 @@ public class BlockerService extends AccessibilityService {
             lastTick = now;
             enforce(passed);
             panel.refresh();
+            keepAlive();
             boolean awake = ((PowerManager) getSystemService(Context.POWER_SERVICE)).isInteractive();
             handler.postDelayed(this, awake ? 1000 : 5000);
         }
@@ -52,6 +60,8 @@ public class BlockerService extends AccessibilityService {
         bubble = new Bubble(this);
         feeds = new FeedBlocker(this);
         study = new StudyTube(this);
+        running = true;
+        Rules.reload();
         essentials = Apps.essentials(this);
         Store.prefs(this).edit().remove("screen").remove("last_channel").apply();   // from older versions
         launchers = Apps.launchers(this);
@@ -59,6 +69,40 @@ public class BlockerService extends AccessibilityService {
         handler.post(tick);
         Engine.sync(this);
         Engine.schedule(this);   // alarms are lost on reboot
+    }
+
+    /**
+     * While there is something to guard, run in the foreground with a quiet notification:
+     * the phone is less likely to stop an app that does. Android may refuse from the background,
+     * so this is tried again later.
+     */
+    private void keepAlive() {
+        boolean wanted = Engine.sync(this).active || !Rules.all(this).isEmpty();
+        if (wanted == guarding) return;
+        if (!wanted) {
+            stopForeground(true);
+            guarding = false;
+            return;
+        }
+        if (Engine.now() - guardTried < 10_000) return;
+        guardTried = Engine.now();
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.createNotificationChannel(new NotificationChannel("guard", "Blocking is on",
+                NotificationManager.IMPORTANCE_LOW));
+        Notification note = new Notification.Builder(this, "guard")
+                .setSmallIcon(R.drawable.ic_lock)
+                .setContentTitle("FocusLock is on")
+                .setContentText("Guarding your limits")
+                .setContentIntent(PendingIntent.getActivity(this, 3, new Intent(this, MainActivity.class),
+                        PendingIntent.FLAG_IMMUTABLE))
+                .setOngoing(true)
+                .build();
+        try {
+            startForeground(2, note);
+            guarding = true;
+        } catch (RuntimeException refused) {
+            // blocking still works without it
+        }
     }
 
     @Override
@@ -138,7 +182,7 @@ public class BlockerService extends AccessibilityService {
             }
         }
         // MIUI's clear button in Recent apps stops this service, so Recents is closed while locked.
-        if (s.active || strictRule) {
+        if (s.active || strictRule || Rules.anyAppUsedUp(this)) {
             for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
                 if (launchers.contains(app.getKey()) && mentions(app.getValue(), "Security scan")
                         && mentions(app.getValue(), "Manage apps")) {
@@ -293,11 +337,13 @@ public class BlockerService extends AccessibilityService {
             AccessibilityNodeInfo root = w.getRoot();
             if (root != null && root.getPackageName() != null) apps.put(root.getPackageName().toString(), root);
         }
-        if (apps.isEmpty()) {
-            AccessibilityNodeInfo active = getRootInActiveWindow();
-            if (active != null && active.getPackageName() != null) {
-                apps.put(active.getPackageName().toString(), active);
-            }
+        // The window in use can be missing above while it is still opening, so ask for it too.
+        AccessibilityNodeInfo active = getRootInActiveWindow();
+        if (active != null && active.getPackageName() != null) {
+            AccessibilityWindowInfo w = active.getWindow();
+            boolean appWindow = w != null && w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION
+                    && !w.isInPictureInPictureMode();
+            if (appWindow || apps.isEmpty()) apps.put(active.getPackageName().toString(), active);
         }
         return apps;
     }
@@ -355,6 +401,9 @@ public class BlockerService extends AccessibilityService {
     public boolean onUnbind(Intent intent) {
         handler.removeCallbacks(tick);
         handler.removeCallbacks(recheck);
+        running = false;
+        stopForeground(true);
+        guarding = false;
         if (panel != null) panel.hide();
         if (bubble != null) bubble.hide();
         return super.onUnbind(intent);

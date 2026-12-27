@@ -33,8 +33,13 @@ final class FocusPage extends Page {
     @Override
     int color(Session s) { return s.active ? Ui.stateColor(s) : strict ? Ui.PURPLE : Ui.ACCENT; }
 
-    private static String state(Session s) {
-        return s.active + ":" + s.paused + ":" + s.inBreak + ":" + s.round + ":" + s.emergency;
+    /** Switched on in settings but not actually running, after giving it time to connect. */
+    private boolean stopped() {
+        return a.serviceOn() && !BlockerService.running && Engine.now() - FocusApp.startedAt > 3000;
+    }
+
+    private String state(Session s) {
+        return stopped() + ":" + s.active + ":" + s.paused + ":" + s.inBreak + ":" + s.round + ":" + s.emergency;
     }
 
     @Override
@@ -52,6 +57,14 @@ final class FocusPage extends Page {
         Session s = Engine.sync(a);
         shown = state(s);
         ring = null;
+        if (stopped()) {
+            LinearLayout warn = Ui.card(a);
+            warn.addView(Ui.bold(a, "Blocking has stopped", 18, Ui.BAD));
+            warn.addView(Ui.text(a, "Turn FocusLock off and on again in Accessibility settings.", 13, Ui.MUTED));
+            Ui.add(warn, Ui.button(a, "Open Accessibility settings", Ui.RAISED,
+                    () -> a.open(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))), 10);
+            Ui.add(page, warn, 0);
+        }
         if (s.active) running(page, s);
         else setup(page);
     }
