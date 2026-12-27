@@ -1,0 +1,149 @@
+package com.study.focuslock;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Outline;
+import android.net.Uri;
+import android.os.Build;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewOutlineProvider;
+import android.view.Window;
+import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/** "About me" and "Send feedback". */
+final class About {
+    private static final String MAIL = "abhishek63purohit@gmail.com";
+
+    static void show(Activity a) {
+        final Dialog page = new Dialog(a, android.R.style.Theme_Material_NoActionBar);
+        page.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout box = Ui.column(a);
+        box.setPadding(Ui.dp(a, 22), Ui.dp(a, 14), Ui.dp(a, 22), Ui.dp(a, 40));
+
+        LinearLayout top = Ui.line(a);
+        top.addView(new View(a), Ui.grow());
+        TextView close = Ui.centered(Ui.text(a, "✕", 18, Ui.TEXT));
+        close.setBackground(Ui.round(a, Ui.CARD, 20));
+        close.setContentDescription("Close");
+        close.setOnClickListener(v -> page.dismiss());
+        top.addView(close, Ui.fixed(a, 40, 40));
+        box.addView(top);
+
+        LinearLayout who = Ui.column(a);
+        who.setGravity(Gravity.CENTER_HORIZONTAL);
+        LinearLayout ring = new LinearLayout(a);
+        ring.setBackground(Ui.outline(a, 0, Ui.ACCENT, 90));
+        ring.setGravity(Gravity.CENTER);
+        ImageView photo = new ImageView(a);
+        photo.setImageResource(R.drawable.founder);
+        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        photo.setContentDescription("Abhishek");
+        photo.setOutlineProvider(new ViewOutlineProvider() {
+            public void getOutline(View v, Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
+        });
+        photo.setClipToOutline(true);
+        ring.addView(photo, Ui.fixed(a, 156, 156));
+        who.addView(ring, Ui.fixed(a, 172, 172));
+        Ui.add(who, Ui.centered(Ui.bold(a, "Abhishek", 24, Ui.TEXT)), 12);
+        who.addView(Ui.centered(Ui.text(a, "Founder of FocusLock", 14, Ui.ACCENT)));
+        box.addView(who);
+
+        Ui.add(box, Ui.bold(a, "Hi, thanks for being a part of FocusLock!", 22, Ui.TEXT), 26);
+        paragraph(a, box, "I’m Abhishek, the founder of this app. I built it together with Claude, "
+                + "an AI made by Anthropic.");
+        Ui.add(box, Ui.bold(a, "Why I built FocusLock", 18, Ui.TEXT), 24);
+        paragraph(a, box, "A phone can teach you almost anything. It can also take a whole evening, one "
+                + "video at a time. Students don’t need less technology. They need technology that stays on "
+                + "their side.");
+        paragraph(a, box, "So I made FocusLock: it keeps the lecture open and closes the rest, so the hours "
+                + "you planned to study stay yours.");
+        paragraph(a, box, "You don’t have to be perfect. Start one session today. That is how it begins.");
+
+        point(a, box, IconView.CHECK, "Every feature is free", "No payments, no premium and no ads.");
+        point(a, box, IconView.LOCK, "Private by design",
+                "No account and no internet permission. Your data stays on your phone.");
+        point(a, box, IconView.PLAY, "Made for students", "Study channels, daily limits and strict mode.");
+
+        Ui.add(box, Ui.text(a, "Keep going,", 15, Ui.MUTED), 28);
+        ImageView sign = new ImageView(a);
+        sign.setImageResource(R.drawable.signature);
+        sign.setColorFilter(Ui.TEXT);
+        sign.setAdjustViewBounds(true);
+        sign.setScaleType(ImageView.ScaleType.FIT_START);
+        sign.setContentDescription("Signature of Abhishek");
+        box.addView(sign, Ui.fixed(a, 190, 76));
+
+        ScrollView scroll = new ScrollView(a);
+        scroll.setBackground(Ui.backdrop(Ui.ACCENT));
+        scroll.addView(box);
+        page.setContentView(scroll);
+        page.show();
+    }
+
+    private static void paragraph(Activity a, LinearLayout box, String words) {
+        TextView t = Ui.text(a, words, 15, Ui.MUTED);
+        t.setLineSpacing(0, 1.3f);
+        Ui.add(box, t, 10);
+    }
+
+    private static void point(Activity a, LinearLayout box, int shape, String name, String about) {
+        LinearLayout card = Ui.card(a);
+        LinearLayout line = Ui.line(a);
+        line.addView(Ui.badge(a, shape, Ui.ACCENT), Ui.fixed(a, 42, 42));
+        LinearLayout words = Ui.column(a);
+        words.setPadding(Ui.dp(a, 14), 0, 0, 0);
+        words.addView(Ui.heading(a, name));
+        words.addView(Ui.text(a, about, 13, Ui.MUTED));
+        line.addView(words, Ui.grow());
+        card.addView(line);
+        Ui.add(box, card, 12);
+    }
+
+    static void feedback(Activity a) {
+        LinearLayout box = Ui.column(a);
+        Dialog sheet = Ui.sheet(a, box);
+        box.addView(Ui.bold(a, "Send feedback", 20, Ui.TEXT));
+        box.addView(Ui.text(a, "An idea, a bug or anything else.", 13, Ui.MUTED));
+        final String[] kinds = {"Idea", "Bug", "Other"};
+        final int[] kind = {0};
+        Ui.add(box, Ui.segmented(a, kinds, 0, Ui.ACCENT, i -> kind[0] = i), 14);
+        EditText words = new EditText(a);
+        words.setHint("Tell me what’s on your mind");
+        words.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        words.setMinLines(5);
+        words.setGravity(Gravity.TOP);
+        words.setTextColor(Ui.TEXT);
+        words.setHintTextColor(Ui.MUTED);
+        words.setBackground(Ui.round(a, Ui.CARD, 20));
+        words.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 14));
+        Ui.add(box, words, 12);
+        Ui.add(box, Ui.primary(a, "Send by email", Ui.ACCENT, () -> {
+            String text = words.getText().toString().trim();
+            if (text.isEmpty()) return;
+            String subject = "FocusLock " + kinds[kind[0]].toLowerCase(java.util.Locale.ROOT);
+            String body = text + "\n\n" + Build.MODEL + ", Android " + Build.VERSION.RELEASE;
+            Intent mail = new Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:" + MAIL
+                    + "?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(body)));
+            mail.putExtra(Intent.EXTRA_EMAIL, new String[]{MAIL});
+            mail.putExtra(Intent.EXTRA_SUBJECT, subject);
+            mail.putExtra(Intent.EXTRA_TEXT, body);
+            try {
+                a.startActivity(mail);
+                sheet.dismiss();
+            } catch (ActivityNotFoundException none) {
+                android.widget.Toast.makeText(a, "No email app. Write to " + MAIL,
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        }), 16);
+        Ui.add(box, Ui.centered(Ui.text(a, "Opens your email app. You press send there.", 12, Ui.MUTED)), 8);
+    }
+}

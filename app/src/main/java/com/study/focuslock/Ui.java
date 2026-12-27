@@ -199,9 +199,22 @@ final class Ui {
 
     // ---------------- text ----------------
 
+    static Typeface REGULAR, BOLD;
+
+    static void fonts(Context c) {
+        REGULAR = font(c, 500);
+        BOLD = font(c, 750);
+    }
+
+    private static Typeface font(Context c, int weight) {
+        return new Typeface.Builder(c.getAssets(), "manrope.ttf")
+                .setFontVariationSettings("'wght' " + weight).build();
+    }
+
     static TextView text(Context c, String s, int sp, int color) {
         TextView t = new TextView(c);
         t.setText(s);
+        t.setTypeface(REGULAR);
         t.setTextSize(sp);
         t.setTextColor(color);
         t.setPadding(0, dp(c, 2), 0, dp(c, 2));
@@ -210,7 +223,7 @@ final class Ui {
 
     static TextView bold(Context c, String s, int sp, int color) {
         TextView t = text(c, s, sp, color);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTypeface(BOLD);
         return t;
     }
 

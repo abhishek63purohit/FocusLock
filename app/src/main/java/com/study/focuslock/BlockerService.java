@@ -77,7 +77,7 @@ public class BlockerService extends AccessibilityService {
      * so this is tried again later.
      */
     private void keepAlive() {
-        boolean wanted = Engine.sync(this).active || !Rules.all(this).isEmpty();
+        boolean wanted = Engine.sync(this).active || !Rules.all(this).isEmpty() || Rules.guardLeft(this) > 0;
         if (wanted && Engine.now() - armedAt > 5000) {
             armedAt = Engine.now();
             GuardReceiver.arm(this);
@@ -172,19 +172,20 @@ public class BlockerService extends AccessibilityService {
         }
         if (Engine.now() < graceUntil) return;
 
-        if (!s.active && Rules.all(this).isEmpty()) return;
+        if (!s.active && Rules.all(this).isEmpty() && Rules.guardLeft(this) == 0) return;
 
         Map<String, AccessibilityNodeInfo> front = frontApps();
 
         // 1. Screens that could switch this app off or remove it.
         boolean strictRule = Rules.anyStrict(this);
+        boolean guarded = Rules.guardLeft(this) > 0;
         for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
             if (!Apps.PROTECTED.contains(app.getKey())) continue;
-            if (s.protects() || (strictRule && (mentions(app.getValue(), "FocusLock")
-                    || removesStrictApp(app.getValue())))) {
+            if (s.protects() || ((strictRule || guarded) && mentions(app.getValue(), "FocusLock"))
+                    || (strictRule && removesStrictApp(app.getValue()))) {
                 goHome();
                 if (s.locksApps()) panel.showSession(true);
-                else toast("Locked by strict mode");
+                else toast(guarded ? "Uninstall protection is on" : "Locked by strict mode");
                 return;
             }
         }
@@ -195,6 +196,16 @@ public class BlockerService extends AccessibilityService {
                 goHome();
                 toast("Locked by strict mode");
                 return;
+            }
+        }
+        if (guarded) {
+            for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
+                if (launchers.contains(app.getKey()) && mentions(app.getValue(), "Uninstall")
+                        && mentions(app.getValue(), "FocusLock")) {
+                    goHome();
+                    toast("Uninstall protection is on");
+                    return;
+                }
             }
         }
         if (s.active) {

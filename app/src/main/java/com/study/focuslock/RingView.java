@@ -122,12 +122,14 @@ final class RingView extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setColor(Ui.TEXT);
-        paint.setTextSize(Ui.dp(c, time.length() > 5 ? 40 : 54));
-        paint.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        paint.setTextSize(Ui.dp(c, time.length() > 5 ? 36 : 48));
+        paint.setTypeface(Ui.BOLD);
+        paint.setLetterSpacing(-0.02f);
         canvas.drawText(time, cx, cy + Ui.dp(c, 14), paint);
         paint.setColor(color);
         paint.setTextSize(Ui.dp(c, 15));
-        paint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        paint.setTypeface(Ui.REGULAR);
+        paint.setLetterSpacing(0.02f);
         canvas.drawText(label, cx, cy + Ui.dp(c, 46), paint);
     }
 }

@@ -184,7 +184,7 @@ public class MainActivity extends Activity {
     /** Blocking needs the service; strict locks also need uninstall protection. */
     boolean ready(boolean strict) {
         if (!serviceOn()) toast("Turn on the FocusLock accessibility service first");
-        else if (strict && !adminOn()) toast("Strict needs Uninstall protection. Turn it on in Setup.");
+        else if (strict && !adminOn()) toast("Turn on Device admin in Setup first.");
         else return true;
         goTo(SETUP);
         return false;

@@ -176,8 +176,8 @@ final class FocusPage extends Page {
         head.addView(Ui.bold(a, hello, 26, Ui.TEXT), Ui.grow());
         IconView gear = new IconView(a, IconView.GEAR, Ui.TEXT);
         gear.setBackground(Ui.round(a, Ui.CARD, 22));
-        gear.setContentDescription("Colour theme");
-        gear.setOnClickListener(v -> chooseTheme());
+        gear.setContentDescription("Settings");
+        gear.setOnClickListener(v -> settings());
         Ui.springy(gear);
         head.addView(gear, Ui.fixed(a, 44, 44));
         page.addView(head);
@@ -205,6 +205,34 @@ final class FocusPage extends Page {
         Ui.add(page, week(target * Session.MINUTE), 10);
 
         Ui.add(page, Ui.primary(a, "Start focus", strict ? Ui.PURPLE : Ui.ACCENT, this::openSettings), 18);
+    }
+
+    private void settings() {
+        LinearLayout box = Ui.column(a);
+        Dialog sheet = Ui.sheet(a, box);
+        box.addView(Ui.bold(a, "Settings", 20, Ui.TEXT));
+        option(box, sheet, IconView.GEAR, "Theme", Ui.THEMES[Ui.chosenTheme(a)], this::chooseTheme);
+        option(box, sheet, IconView.CHECK, "About me", "Who built FocusLock and why", () -> About.show(a));
+        option(box, sheet, IconView.ALERT, "Send feedback", "Share an idea or report a bug",
+                () -> About.feedback(a));
+    }
+
+    private void option(LinearLayout box, Dialog sheet, int shape, String name, String about, Runnable open) {
+        LinearLayout row = Ui.line(a);
+        row.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
+        row.setBackground(Ui.round(a, Ui.CARD, 20));
+        row.addView(Ui.badge(a, shape, Ui.ACCENT), Ui.fixed(a, 42, 42));
+        LinearLayout words = Ui.column(a);
+        words.setPadding(Ui.dp(a, 14), 0, 0, 0);
+        words.addView(Ui.heading(a, name));
+        words.addView(Ui.text(a, about, 13, Ui.MUTED));
+        row.addView(words, Ui.grow());
+        row.setOnClickListener(v -> {
+            sheet.dismiss();
+            open.run();
+        });
+        Ui.springy(row);
+        Ui.add(box, row, 10);
     }
 
     private void chooseTheme() {

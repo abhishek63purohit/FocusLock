@@ -38,6 +38,6 @@ public class GuardReceiver extends BroadcastReceiver {
         String on = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (on == null || !on.contains(c.getPackageName() + "/")) return;   // switched off by the user
         // Try again later in case the blocker does not come back this time.
-        if (Engine.sync(c).active || !Rules.all(c).isEmpty()) arm(c);
+        if (Engine.sync(c).active || !Rules.all(c).isEmpty() || Rules.guardLeft(c) > 0) arm(c);
     }
 }

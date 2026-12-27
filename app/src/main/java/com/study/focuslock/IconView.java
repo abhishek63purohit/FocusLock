@@ -72,12 +72,24 @@ final class IconView extends View {
             line(canvas, x, y, u, 8, 6, 18, 12);
             line(canvas, x, y, u, 8, 18, 18, 12);
         } else if (shape == GEAR) {
-            canvas.drawCircle(x + 12 * u, y + 12 * u, 6 * u, paint);
-            canvas.drawCircle(x + 12 * u, y + 12 * u, 2 * u, paint);
-            for (int i = 0; i < 8; i++) {
-                float cos = (float) Math.cos(Math.PI * i / 4), sin = (float) Math.sin(Math.PI * i / 4);
-                line(canvas, x, y, u, 12 + 7 * cos, 12 + 7 * sin, 12 + 9.5f * cos, 12 + 9.5f * sin);
+            android.graphics.Path cog = new android.graphics.Path();
+            cog.setFillType(android.graphics.Path.FillType.EVEN_ODD);
+            float[] turns = {-17, -10, 10, 17}, reach = {7.4f, 10, 10, 7.4f};
+            for (int i = 0; i < 32; i++) {
+                double angle = Math.toRadians(i / 4 * 45 + turns[i % 4]);
+                float px = x + (12 + reach[i % 4] * (float) Math.cos(angle)) * u;
+                float py = y + (12 + reach[i % 4] * (float) Math.sin(angle)) * u;
+                if (i == 0) cog.moveTo(px, py);
+                else cog.lineTo(px, py);
             }
+            cog.close();
+            cog.addCircle(x + 12 * u, y + 12 * u, 3.4f * u, android.graphics.Path.Direction.CW);
+            Paint.Style before = paint.getStyle();
+            paint.setStyle(Paint.Style.FILL);
+            paint.setPathEffect(new android.graphics.CornerPathEffect(u));
+            canvas.drawPath(cog, paint);
+            paint.setPathEffect(null);
+            paint.setStyle(before);
         } else {
             box.set(x + 5 * u, y + 10 * u, x + 19 * u, y + 21 * u);
             canvas.drawRoundRect(box, 3 * u, 3 * u, paint);

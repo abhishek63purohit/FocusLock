@@ -1,7 +1,6 @@
 package com.study.focuslock;
 
 import android.app.Activity;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -27,11 +26,16 @@ final class Quotes {
 
     private static View showing;
 
+    /** A new line each time, in turn. */
+    static String next(android.content.Context c) {
+        int i = Store.prefs(c).getInt("quote", 0) % LINES.length;
+        Store.prefs(c).edit().putInt("quote", i + 1).apply();
+        return LINES[i];
+    }
+
     static void show(Activity a) {
         final FrameLayout host = a.findViewById(android.R.id.content);
         if (showing != null && showing.getParent() == host) return;
-        int next = Store.prefs(a).getInt("quote", 0) % LINES.length;   // a new one each time, in turn
-        Store.prefs(a).edit().putInt("quote", next + 1).apply();
 
         final LinearLayout card = Ui.line(a);
         card.setPadding(Ui.dp(a, 18), Ui.dp(a, 16), Ui.dp(a, 20), Ui.dp(a, 18));
@@ -41,18 +45,17 @@ final class Quotes {
         back.setStroke(Ui.dp(a, 1), Ui.alpha(Ui.ACCENT, 0x55));
         card.setBackground(back);
         TextView mark = Ui.bold(a, "“", 46, Ui.ACCENT);
-        mark.setTypeface(Typeface.SERIF, Typeface.BOLD);
         mark.setGravity(Gravity.TOP);
         card.addView(mark);
-        TextView text = Ui.text(a, LINES[next], 17, Ui.TEXT);
-        text.setTypeface(Typeface.SERIF, Typeface.ITALIC);
+        TextView text = Ui.text(a, next(a), 16, Ui.TEXT);
+        text.setLineSpacing(0, 1.2f);
         text.setPadding(Ui.dp(a, 14), 0, 0, 0);
         card.addView(text, Ui.grow());
         card.setElevation(Ui.dp(a, 14));
 
         FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP);
-        place.setMargins(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), 0);
+        place.setMargins(Ui.dp(a, 14), Ui.dp(a, 76), Ui.dp(a, 14), 0);
         host.addView(card, place);
         showing = card;
 

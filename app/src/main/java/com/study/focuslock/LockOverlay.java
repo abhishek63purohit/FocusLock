@@ -1,5 +1,8 @@
 package com.study.focuslock;
 
+import java.util.Calendar;
+import android.widget.FrameLayout;
+import android.graphics.drawable.GradientDrawable;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.PixelFormat;
@@ -122,22 +125,45 @@ final class LockOverlay {
         Rule r = Rules.get(service, what);
         if (r == null) return;
         LinearLayout box = page();
-        box.addView(new View(service), Ui.fixed(service, 1, 80));
-        LinearLayout holder = Ui.column(service);
-        holder.setGravity(Gravity.CENTER_HORIZONTAL);
-        holder.addView(Ui.badge(service, IconView.HOURGLASS, Ui.BAD), Ui.fixed(service, 72, 72));
-        Ui.add(box, holder, 0);
-        TextView title = Ui.text(service, Apps.targetName(service, what), 30, Ui.TEXT);
-        title.setGravity(Gravity.CENTER);
-        String reason = r.limitMs == 0 ? "Blocked completely" : "Today's limit is used up.\nRenews tomorrow";
-        TextView why = Ui.text(service, reason
-                + (r.strictNow(Rules.now(service)) ? " (strict)." : "."), 16, Ui.MUTED);
-        why.setGravity(Gravity.CENTER);
-        box.addView(title);
-        box.addView(why);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        FrameLayout halo = new FrameLayout(service);
+        GradientDrawable light = new GradientDrawable();
+        light.setShape(GradientDrawable.OVAL);
+        light.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        light.setGradientRadius(Ui.dp(service, 110));
+        light.setColors(new int[]{Ui.alpha(Ui.ACCENT, 0x88), Ui.alpha(Ui.ACCENT, 0)});
+        halo.setBackground(light);
+        View circle = new View(service);
+        circle.setBackground(Ui.outline(service, Ui.CARD, Ui.alpha(Ui.ACCENT, 0x99), 70));
+        halo.addView(circle, new FrameLayout.LayoutParams(Ui.dp(service, 132), Ui.dp(service, 132), Gravity.CENTER));
+        View picture = what.startsWith("feed:") ? Ui.badge(service, IconView.PLAY, Ui.BAD) : Ui.icon(service, what);
+        halo.addView(picture, new FrameLayout.LayoutParams(Ui.dp(service, 72), Ui.dp(service, 72), Gravity.CENTER));
+        box.addView(halo, Ui.fixed(service, 220, 220));
+
+        boolean strict = r.strictNow(Rules.now(service));
+        Ui.add(box, Ui.centered(Ui.bold(service, Apps.targetName(service, what) + " is locked", 26, Ui.TEXT)), 4);
+        box.addView(Ui.centered(Ui.text(service, (r.limitMs == 0 ? "You blocked it completely"
+                : "You’ve used today’s time") + (strict ? " (strict)" : ""), 15, Ui.MUTED)));
+        if (r.limitMs > 0) {
+            Calendar midnight = Calendar.getInstance();
+            midnight.add(Calendar.DAY_OF_YEAR, 1);
+            midnight.set(Calendar.HOUR_OF_DAY, 0);
+            midnight.set(Calendar.MINUTE, 0);
+            Ui.add(box, Ui.tag(service, "Opens again in "
+                    + Ui.left(midnight.getTimeInMillis() - System.currentTimeMillis()), Ui.ACCENT), 12);
+        }
+
+        LinearLayout quote = Ui.card(service);
+        TextView line = Ui.centered(Ui.text(service, Quotes.next(service), 17, Ui.TEXT));
+        line.setLineSpacing(0, 1.25f);
+        quote.addView(line);
+        Ui.add(box, quote, 30);
+        box.addView(new View(service), new LinearLayout.LayoutParams(1, 0, 1));
+
         if (r.passesLeft() > 0) {
-            Ui.add(box, Ui.primary(service, "Emergency pass: " + (r.passMs / Session.MINUTE) + " min  ("
-                    + r.passesLeft() + " left today)", Ui.WARN, new Runnable() {
+            Ui.add(box, Ui.button(service, "Emergency pass: " + (r.passMs / Session.MINUTE) + " min ("
+                    + r.passesLeft() + " left today)", Ui.RAISED, new Runnable() {
                 public void run() {
                     if (!Rules.usePass(service, what)) return;
                     Intent launch = what.startsWith("feed:") ? null
@@ -145,11 +171,11 @@ final class LockOverlay {
                     if (launch != null) service.open(launch);
                     else service.showHome();
                 }
-            }));
+            }), 16);
         }
-        Ui.add(box, Ui.button(service, "Go to home screen", Ui.RAISED, new Runnable() {
+        Ui.add(box, Ui.primary(service, "Go to home screen", Ui.ACCENT, new Runnable() {
             public void run() { service.showHome(); }
-        }));
+        }), 12);
         attach(box);
     }
 
@@ -168,7 +194,7 @@ final class LockOverlay {
     private void attach(LinearLayout box) {
         ScrollView scroll = new ScrollView(service);
         scroll.setFillViewport(true);
-        scroll.setBackground(Ui.backdrop(target == null ? Ui.ACCENT : Ui.BAD));
+        scroll.setBackground(Ui.backdrop(Ui.ACCENT));
         scroll.addView(box);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,

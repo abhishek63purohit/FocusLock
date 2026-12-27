@@ -23,7 +23,8 @@
     <application
         android:name=".FocusApp"
         android:allowBackup="false"
-        android:icon="@drawable/ic_lock"
+        android:icon="@drawable/ic_app"
+        android:roundIcon="@drawable/ic_app"
         android:label="FocusLock"
         android:theme="@style/AppTheme">
 

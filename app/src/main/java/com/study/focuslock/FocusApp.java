@@ -9,6 +9,7 @@ public class FocusApp extends Application {
     public void onCreate() {
         super.onCreate();
         Ui.theme(this);
+        Ui.fonts(this);
         startedAt = android.os.SystemClock.elapsedRealtime();
         Store.prefs(this).edit().remove("crash").apply();   // from older versions
     }

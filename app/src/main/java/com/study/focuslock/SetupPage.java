@@ -11,6 +11,10 @@ import android.view.View;
 import android.widget.LinearLayout;
 
 final class SetupPage extends Page {
+    private static final long[] GUARD_TIMES = {60 * Session.MINUTE, 1440 * Session.MINUTE,
+            7 * 1440 * Session.MINUTE, 30 * 1440 * Session.MINUTE};
+    private int guardChoice;   // starts at one hour, the safe one to try
+
     SetupPage(MainActivity a) { super(a); }
 
     @Override
@@ -32,6 +36,8 @@ final class SetupPage extends Page {
         header(page, "Setup", ready == 6 ? "Everything is ready." : ready + " of 6 done. Go from top to bottom.");
         Ui.add(page, SplitBar.progress(a, ready, 6, ready == 6 ? Ui.GOOD : Ui.ACCENT), 10);
 
+        guardCard(page);
+
         step(page, "Accessibility service", "Downloaded apps › FocusLock › On. This does the blocking. "
                         + "Check it after every update.", service,
                 () -> a.open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)), null);
@@ -45,16 +51,46 @@ final class SetupPage extends Page {
                         .putExtra("extra_pkgname", a.getPackageName())), "manual_popup");
         step(page, "No battery restrictions", "Also set Battery saver to \"No restrictions\" in app info.", battery,
                 () -> a.open(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, me)), null);
-        step(page, "Uninstall protection", "Required for strict mode and strict limits.", adminOn,
+        step(page, "Device admin", "Needed for strict mode, strict limits and Uninstall protection.", adminOn,
                 () -> a.open(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                         .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)), null);
 
-        if (adminOn && !Engine.sync(a).active && !Rules.anyStrict(a)) {
-            Ui.add(page, Ui.ghost(a, "Turn uninstall protection off", Ui.MUTED, () -> {
+        if (adminOn && !Engine.sync(a).active && !Rules.anyStrict(a) && Rules.guardLeft(a) == 0) {
+            Ui.add(page, Ui.ghost(a, "Turn device admin off", Ui.MUTED, () -> {
                 dpm.removeActiveAdmin(admin);
                 a.handler.postDelayed(a::render, 700);
             }), 16);
         }
+    }
+
+    /** Its own switch: keeps FocusLock installed and running for a chosen time. */
+    private void guardCard(LinearLayout page) {
+        long left = Rules.guardLeft(a);
+        LinearLayout card = Ui.card(a);
+        LinearLayout top = Ui.line(a);
+        top.addView(Ui.badge(a, IconView.LOCK, left > 0 ? Ui.GOOD : Ui.ACCENT), Ui.fixed(a, 40, 40));
+        LinearLayout words = Ui.column(a);
+        words.setPadding(Ui.dp(a, 12), 0, 0, 0);
+        words.addView(Ui.heading(a, "Uninstall protection"));
+        words.addView(Ui.text(a, left > 0 ? "On for " + Ui.left(left) + " more. It cannot be switched off."
+                : "Stops FocusLock being removed or switched off, even with no focus session.", 12, Ui.MUTED));
+        top.addView(words, Ui.grow());
+        card.addView(top);
+        if (left == 0) {
+            final String[] names = {"1 hour", "1 day", "7 days", "30 days"};
+            Ui.add(card, Ui.segmented(a, names, guardChoice, Ui.ACCENT, i -> guardChoice = i), 12);
+            Ui.add(card, Ui.button(a, "Turn on", Ui.ACCENT, () -> {
+                if (!a.ready(true)) return;
+                a.confirm("Turn on uninstall protection?", "For " + names[guardChoice]
+                        + " you cannot switch this off. FocusLock's pages in Settings will close, so you cannot "
+                        + "uninstall, stop, clear or update it. Finish the other setup steps first.", "Turn on",
+                        () -> {
+                            Rules.guard(a, GUARD_TIMES[guardChoice]);
+                            a.render();
+                        });
+            }), 10);
+        }
+        Ui.add(page, card);
     }
 
     /** "manual" is set for MIUI switches the app cannot read; the user ticks those. */

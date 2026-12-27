@@ -15,6 +15,16 @@ final class Rules {
     private static Map<String, Rule> map;
     private static long savedAt;
 
+    /** Time left on Uninstall protection, which works with or without strict mode or a session. */
+    static long guardLeft(Context c) {
+        long until = Store.prefs(c).getLong("guard_until", 0);
+        return until == 0 ? 0 : Math.max(0, until - now(c));
+    }
+
+    static void guard(Context c, long ms) {
+        Store.prefs(c).edit().putLong("guard_until", now(c) + ms).apply();
+    }
+
     static long now(Context c) {
         android.content.SharedPreferences p = Store.prefs(c);
         int boot = Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, 0);
