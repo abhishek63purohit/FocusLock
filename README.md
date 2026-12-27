@@ -62,8 +62,8 @@ few days; FocusLock keeps the daily screen-time totals from the days you opened 
 - **Strict** (1 to 30 days): the limit cannot be edited or removed, the limited app's uninstall and app info
   screens are blocked, and FocusLock cannot be uninstalled or updated. After the last day the limit stays,
   but you can remove it again.
-- **YouTube study channels** (strict sessions only): add @handles on the Apps tab. Other videos and Shorts are
-  closed. Study videos do not use up a YouTube limit. New channels cannot be added while YouTube has a strict
+- **YouTube study channels** (any focus session): add channel names or @handles on the Apps tab, and choose
+  "Study channels" or "Blocked" before you start. Other videos and Shorts are closed. Study videos do not use up a YouTube limit. New channels cannot be added while YouTube has a strict
   limit. YouTube must be in English. Turn Autoplay off: in full screen the channel cannot be read.
 - When YouTube is locked, it is also closed in Chrome. Other browsers are not checked.
 - A session is limited to 12 hours. Phone, incoming calls and the clock always work.
