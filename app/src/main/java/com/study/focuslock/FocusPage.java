@@ -174,8 +174,14 @@ final class FocusPage extends Page {
         int streak = StatsData.streak(a);
         LinearLayout head = Ui.line(a);
         head.addView(Ui.bold(a, hello, 26, Ui.TEXT), Ui.grow());
-        if (streak > 0) head.addView(Ui.tag(a, streak + " day streak", Ui.WARN));
+        IconView gear = new IconView(a, IconView.GEAR, Ui.TEXT);
+        gear.setBackground(Ui.round(a, Ui.CARD, 22));
+        gear.setContentDescription("Colour theme");
+        gear.setOnClickListener(v -> chooseTheme());
+        Ui.springy(gear);
+        head.addView(gear, Ui.fixed(a, 44, 44));
         page.addView(head);
+        page.addView(Ui.text(a, streak > 0 ? streak + " day streak" : "One session at a time", 14, Ui.MUTED));
 
         final int target = Store.prefs(a).getInt("goal_min", 180);
         RingView dial = new RingView(a);
@@ -199,6 +205,33 @@ final class FocusPage extends Page {
         Ui.add(page, week(target * Session.MINUTE), 10);
 
         Ui.add(page, Ui.primary(a, "Start focus", strict ? Ui.PURPLE : Ui.ACCENT, this::openSettings), 18);
+    }
+
+    private void chooseTheme() {
+        LinearLayout box = Ui.column(a);
+        Dialog sheet = Ui.sheet(a, box);
+        box.addView(Ui.bold(a, "Colour theme", 20, Ui.TEXT));
+        for (int i = 0; i < Ui.THEMES.length; i++) {
+            final int which = i;
+            boolean on = i == Ui.chosenTheme(a);
+            LinearLayout row = Ui.line(a);
+            row.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 12));
+            row.setBackground(Ui.outline(a, Ui.CARD, on ? Ui.accentOf(i) : Ui.LINE, 20));
+            View swatch = new View(a);
+            swatch.setBackground(Ui.round(a, Ui.accentOf(i), 17));
+            row.addView(swatch, Ui.fixed(a, 34, 34));
+            TextView name = Ui.bold(a, Ui.THEMES[i], 16, Ui.TEXT);
+            name.setPadding(Ui.dp(a, 14), 0, 0, 0);
+            row.addView(name, Ui.grow());
+            if (on) row.addView(new IconView(a, IconView.CHECK, Ui.accentOf(i)), Ui.fixed(a, 28, 28));
+            row.setOnClickListener(v -> {
+                Store.prefs(a).edit().putInt("theme", which).apply();
+                Ui.theme(a);
+                sheet.dismiss();
+                a.recreate();
+            });
+            Ui.add(box, row, 10);
+        }
     }
 
     private View tile(String value, String name, int tab) {

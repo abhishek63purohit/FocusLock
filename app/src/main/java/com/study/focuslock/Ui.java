@@ -27,9 +27,33 @@ import java.util.Set;
 
 /** The design system: colours, type, cards, controls and small animations. */
 final class Ui {
-    static final int BACKGROUND = 0xFF101426, CARD = 0xFF1A2038, RAISED = 0xFF262E4D, LINE = 0x14FFFFFF,
-            TEXT = 0xFFF3F1EA, MUTED = 0xFF9AA0BF, ACCENT = 0xFFFFB547, GOOD = 0xFF5AD8B5, BAD = 0xFFFF6B6B,
-            WARN = 0xFFFF9457, PURPLE = 0xFFA58BFF, INK = 0xFF14182B;
+    static final int LINE = 0x14FFFFFF, TEXT = 0xFFF3F1EA, MUTED = 0xFF9AA0BF, GOOD = 0xFF5AD8B5,
+            BAD = 0xFFFF6B6B, WARN = 0xFFFF9457, PURPLE = 0xFFA58BFF, INK = 0xFF14182B;
+
+    static final String[] THEMES = {"Ocean", "Forest", "Violet", "Rose", "Graphite"};
+    private static final int[][] LOOKS = {     // background, card, raised, accent
+            {0xFF0C1220, 0xFF151E31, 0xFF222E47, 0xFF5B8CFF},
+            {0xFF0B1513, 0xFF132220, 0xFF1F3431, 0xFF3FD6A0},
+            {0xFF110E1F, 0xFF1C1731, 0xFF2A2347, 0xFF9B7BFF},
+            {0xFF170E16, 0xFF241823, 0xFF362536, 0xFFFF6F9F},
+            {0xFF0F1115, 0xFF1A1D23, 0xFF292D36, 0xFFE6E9F2}};
+    static int BACKGROUND = LOOKS[0][0], CARD = LOOKS[0][1], RAISED = LOOKS[0][2], ACCENT = LOOKS[0][3];
+
+    static int chosenTheme(Context c) {
+        return Math.max(0, Math.min(Store.prefs(c).getInt("theme", 0), LOOKS.length - 1));
+    }
+
+    static int accentOf(int theme) { return LOOKS[theme][3]; }
+
+    /** Takes effect on everything drawn afterwards. */
+    static void theme(Context c) {
+        int[] look = LOOKS[chosenTheme(c)];
+        BACKGROUND = look[0];
+        CARD = look[1];
+        RAISED = look[2];
+        ACCENT = look[3];
+    }
+
     /** Chart colours, checked to stay apart for colour-blind eyes. */
     static final int PRODUCTIVE = 0xFF3987E5, DISTRACTING = 0xFFE76624, NEUTRAL = 0xFF64748B;
 
@@ -84,10 +108,10 @@ final class Ui {
         StateListDrawable thumb = new StateListDrawable(), track = new StateListDrawable();
         for (boolean checked : new boolean[]{true, false}) {
             int[] state = checked ? new int[]{android.R.attr.state_checked} : new int[]{};
-            GradientDrawable knob = round(c, checked ? INK : MUTED, 12);
+            GradientDrawable knob = round(c, checked ? on(ACCENT) : MUTED, 12);
             knob.setSize(dp(c, 22), dp(c, 22));
             thumb.addState(state, new InsetDrawable(knob, dp(c, 4)));
-            GradientDrawable rail = round(c, checked ? GOOD : RAISED, 15);
+            GradientDrawable rail = round(c, checked ? ACCENT : RAISED, 15);
             rail.setSize(dp(c, 54), dp(c, 30));
             track.addState(state, rail);
         }

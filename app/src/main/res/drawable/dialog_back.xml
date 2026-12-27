@@ -2,7 +2,7 @@
 <inset xmlns:android="http://schemas.android.com/apk/res/android"
     android:insetLeft="16dp" android:insetRight="16dp" android:insetTop="16dp" android:insetBottom="16dp">
     <shape>
-        <solid android:color="#1A2038" />
+        <solid android:color="#1B2130" />
         <corners android:radius="24dp" />
     </shape>
 </inset>

@@ -16,15 +16,13 @@ import java.util.Set;
 import java.util.TreeSet;
 
 final class AppsPage extends Page {
-    private static final int[] AVATARS = {Ui.ACCENT, Ui.GOOD, Ui.WARN, Ui.PURPLE, Ui.BAD};
-
     private int section;       // 0 study apps, 1 YouTube channels, 2 short videos
     private boolean switched;  // animate the section that was just opened
 
     AppsPage(MainActivity a) { super(a); }
 
     @Override
-    int color(Session s) { return s.active ? Ui.stateColor(s) : Ui.GOOD; }
+    int color(Session s) { return s.active ? Ui.stateColor(s) : Ui.ACCENT; }
 
     @Override
     void build(LinearLayout page) {
@@ -36,7 +34,7 @@ final class AppsPage extends Page {
         final LinearLayout hero = Ui.column(a);
         hero.setPadding(Ui.dp(a, 20), Ui.dp(a, 18), Ui.dp(a, 20), Ui.dp(a, 18));
         GradientDrawable glow = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Ui.mix(Ui.GOOD, Ui.CARD, 0.35f), Ui.mix(Ui.ACCENT, Ui.CARD, 0.22f)});
+                new int[]{Ui.mix(Ui.ACCENT, Ui.CARD, 0.35f), Ui.mix(Ui.ACCENT, Ui.CARD, 0.22f)});
         glow.setCornerRadius(Ui.dp(a, 28));
         hero.setBackground(glow);
         fillHero(hero, apps, allowed, locked);
@@ -154,10 +152,10 @@ final class AppsPage extends Page {
     }
 
     private void style(View row, IconView tick, boolean on) {
-        row.setBackground(Ui.outline(a, on ? Ui.mix(Ui.GOOD, Ui.CARD, 0.16f) : Ui.CARD,
-                on ? Ui.alpha(Ui.GOOD, 0x99) : Ui.LINE, 20));
-        tick.color(on ? Ui.INK : 0x00000000);
-        tick.setBackground(on ? Ui.round(a, Ui.GOOD, 15) : Ui.outline(a, 0x00000000, Ui.alpha(Ui.MUTED, 0x88), 15));
+        row.setBackground(Ui.outline(a, on ? Ui.mix(Ui.ACCENT, Ui.CARD, 0.16f) : Ui.CARD,
+                on ? Ui.alpha(Ui.ACCENT, 0x99) : Ui.LINE, 20));
+        tick.color(on ? Ui.on(Ui.ACCENT) : 0x00000000);
+        tick.setBackground(on ? Ui.round(a, Ui.ACCENT, 15) : Ui.outline(a, 0x00000000, Ui.alpha(Ui.MUTED, 0x88), 15));
     }
 
     // ---------------- YouTube study channels ----------------
@@ -179,7 +177,8 @@ final class AppsPage extends Page {
             LinearLayout row = Ui.line(a);
             row.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12));
             row.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 20));
-            int color = AVATARS[(entry.hashCode() & 0x7fffffff) % AVATARS.length];
+            int[] avatars = {Ui.ACCENT, Ui.GOOD, Ui.WARN, Ui.PURPLE, Ui.BAD};
+            int color = avatars[(entry.hashCode() & 0x7fffffff) % avatars.length];
             String first = entry.substring(handle && entry.length() > 1 ? 1 : 0);
             TextView avatar = Ui.centered(Ui.bold(a, first.substring(0, 1).toUpperCase(Locale.ROOT), 18, Ui.on(color)));
             avatar.setBackground(Ui.round(a, color, 22));

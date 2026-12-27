@@ -21,7 +21,7 @@ final class LimitsPage extends Page {
     LimitsPage(MainActivity a) { super(a); }
 
     @Override
-    int color(Session s) { return Ui.PURPLE; }
+    int color(Session s) { return Ui.ACCENT; }
 
     @Override
     void leave() { adding = false; }
@@ -37,14 +37,14 @@ final class LimitsPage extends Page {
         if (rules.isEmpty()) {
             LinearLayout empty = Ui.card(a);
             empty.setGravity(Gravity.CENTER_HORIZONTAL);
-            empty.addView(Ui.badge(a, IconView.HOURGLASS, Ui.PURPLE), Ui.fixed(a, 56, 56));
+            empty.addView(Ui.badge(a, IconView.HOURGLASS, Ui.ACCENT), Ui.fixed(a, 56, 56));
             Ui.add(empty, Ui.centered(Ui.bold(a, "No limits yet", 18, Ui.TEXT)), 14);
             empty.addView(Ui.centered(Ui.text(a, "For example: give YouTube 2 hours a day.", 14, Ui.MUTED)));
             Ui.add(page, empty, 16);
         }
         long now = Rules.now(a);
         for (Rule r : rules) Ui.add(page, ruleCard(r, now), 14);
-        Ui.add(page, Ui.primary(a, "Add a limit", Ui.PURPLE, () -> {
+        Ui.add(page, Ui.primary(a, "Add a limit", Ui.ACCENT, () -> {
             adding = true;
             target = null;
             daily = true;
@@ -83,7 +83,7 @@ final class LimitsPage extends Page {
         Ui.add(card, Ui.bold(a, status, 20, blocked ? Ui.BAD : Ui.TEXT), 14);
         if (r.limitMs > 0) {
             Ui.add(card, SplitBar.progress(a, Math.min(r.usedMs, r.limitMs), r.limitMs,
-                    blocked ? Ui.BAD : Ui.PURPLE), 8);
+                    blocked ? Ui.BAD : Ui.ACCENT), 8);
             Ui.add(card, Ui.text(a, "Used " + StatsMath.duration(r.usedMs) + " of "
                     + StatsMath.duration(r.limitMs), 12, Ui.MUTED), 6);
         }
@@ -117,13 +117,13 @@ final class LimitsPage extends Page {
                 15, Ui.TEXT);
         name.setPadding(Ui.dp(a, 12), 0, 0, 0);
         pick.addView(name, Ui.grow());
-        pick.addView(Ui.text(a, "Change", 13, Ui.lighten(Ui.PURPLE)));
+        pick.addView(Ui.text(a, "Change", 13, Ui.lighten(Ui.ACCENT)));
         pick.setOnClickListener(v -> pickTarget());
         Ui.add(what, pick, 10);
         Ui.add(page, what, 14);
 
         LinearLayout how = step("How");
-        Ui.add(how, Ui.segmented(a, new String[]{"Daily limit", "Block completely"}, daily ? 0 : 1, Ui.PURPLE, i -> {
+        Ui.add(how, Ui.segmented(a, new String[]{"Daily limit", "Block completely"}, daily ? 0 : 1, Ui.ACCENT, i -> {
             daily = i == 0;
             a.render();
         }), 10);
@@ -142,7 +142,7 @@ final class LimitsPage extends Page {
 
         LinearLayout lock = Ui.card(a);
         LinearLayout line = Ui.line(a);
-        line.addView(Ui.badge(a, IconView.LOCK, Ui.PURPLE), Ui.fixed(a, 42, 42));
+        line.addView(Ui.badge(a, IconView.LOCK, Ui.ACCENT), Ui.fixed(a, 42, 42));
         LinearLayout words = Ui.column(a);
         words.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 8), 0);
         words.addView(Ui.heading(a, "Strict"));
@@ -159,7 +159,7 @@ final class LimitsPage extends Page {
         }
         Ui.add(page, lock);
 
-        Ui.add(page, Ui.primary(a, "Save limit", Ui.PURPLE, this::save), 18);
+        Ui.add(page, Ui.primary(a, "Save limit", Ui.ACCENT, this::save), 18);
         Ui.add(page, Ui.ghost(a, "Cancel", Ui.MUTED, () -> {
             adding = false;
             a.render();

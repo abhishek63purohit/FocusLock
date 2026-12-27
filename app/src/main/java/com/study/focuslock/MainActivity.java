@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
         for (ActivityManager.AppTask task : am.getAppTasks()) task.setExcludeFromRecents(false);
     }
 
-    private long leftAt;
+    private static long leftAt;   // static: changing the theme must not count as reopening
 
     @Override
     protected void onStart() {
