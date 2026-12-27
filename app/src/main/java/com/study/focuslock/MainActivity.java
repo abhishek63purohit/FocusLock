@@ -112,13 +112,13 @@ public class MainActivity extends Activity {
         if (arriving) Ui.enter(page);
         scroll.scrollTo(0, arriving ? 0 : y);
         shownTab = tab;
-        hideFromRecents(s.active || !Rules.all(this).isEmpty());
+        showInRecents();
     }
 
-    /** While there is a session or a limit, stay out of Recents, so clearing Recents leaves us alone. */
-    private void hideFromRecents(boolean hide) {
+    /** Always listed in Recents, so it can be padlocked there. Also undoes hiding by older versions. */
+    private void showInRecents() {
         ActivityManager am = (ActivityManager) getSystemService(Context.ACTIVITY_SERVICE);
-        for (ActivityManager.AppTask task : am.getAppTasks()) task.setExcludeFromRecents(hide);
+        for (ActivityManager.AppTask task : am.getAppTasks()) task.setExcludeFromRecents(false);
     }
 
     @Override

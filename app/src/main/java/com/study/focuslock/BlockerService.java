@@ -25,7 +25,7 @@ import java.util.Set;
 public class BlockerService extends AccessibilityService {
     static boolean running;          // true while Android has this service connected
     private boolean guarding;        // showing the notification that helps keep us alive
-    private long guardTried;
+    private long guardTried, armedAt;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private LockOverlay panel;
     private Bubble bubble;
@@ -78,6 +78,13 @@ public class BlockerService extends AccessibilityService {
      */
     private void keepAlive() {
         boolean wanted = Engine.sync(this).active || !Rules.all(this).isEmpty();
+        if (wanted && Engine.now() - armedAt > 5000) {
+            armedAt = Engine.now();
+            GuardReceiver.arm(this);
+        } else if (!wanted && armedAt != 0) {
+            armedAt = 0;
+            GuardReceiver.cancel(this);
+        }
         if (wanted == guarding) return;
         if (!wanted) {
             stopForeground(true);

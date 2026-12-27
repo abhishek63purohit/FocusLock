@@ -54,5 +54,6 @@
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".GuardReceiver" android:exported="false" />
     </application>
 </manifest>
