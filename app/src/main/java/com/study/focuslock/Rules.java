@@ -95,13 +95,6 @@ final class Rules {
         checked.clear();
     }
 
-    /** Is any app's limit used up right now? */
-    static boolean anyAppUsedUp(Context c) {
-        long now = now(c);
-        for (Rule r : all(c)) if (!r.target.startsWith("feed:") && r.blocked(now)) return true;
-        return false;
-    }
-
     static List<Rule> all(Context c) {
         List<Rule> list = new ArrayList<>();
         for (String target : new ArrayList<>(map(c).keySet())) {
