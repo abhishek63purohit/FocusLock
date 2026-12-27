@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -26,35 +27,41 @@ final class About {
         final Dialog page = new Dialog(a, android.R.style.Theme_Material_NoActionBar);
         page.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = Ui.column(a);
-        box.setPadding(Ui.dp(a, 22), Ui.dp(a, 14), Ui.dp(a, 22), Ui.dp(a, 40));
+        box.setPadding(Ui.dp(a, 22), Ui.dp(a, 18), Ui.dp(a, 22), Ui.dp(a, 40));
 
-        LinearLayout top = Ui.line(a);
-        top.addView(new View(a), Ui.grow());
-        TextView close = Ui.centered(Ui.text(a, "✕", 18, Ui.TEXT));
-        close.setBackground(Ui.round(a, Ui.CARD, 20));
-        close.setContentDescription("Close");
-        close.setOnClickListener(v -> page.dismiss());
-        top.addView(close, Ui.fixed(a, 40, 40));
-        box.addView(top);
-
-        LinearLayout who = Ui.column(a);
-        who.setGravity(Gravity.CENTER_HORIZONTAL);
-        LinearLayout ring = new LinearLayout(a);
-        ring.setBackground(Ui.outline(a, 0, Ui.ACCENT, 90));
-        ring.setGravity(Gravity.CENTER);
         ImageView photo = new ImageView(a);
         photo.setImageResource(R.drawable.founder);
-        photo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        photo.setContentDescription("Abhishek");
+        photo.setAdjustViewBounds(true);
+        photo.setContentDescription("Abhishek Purohit");
         photo.setOutlineProvider(new ViewOutlineProvider() {
-            public void getOutline(View v, Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
+            public void getOutline(View v, Outline o) {   // round the two lower corners only
+                int r = Ui.dp(v.getContext(), 28);
+                o.setRoundRect(0, -r, v.getWidth(), v.getHeight(), r);
+            }
         });
         photo.setClipToOutline(true);
-        ring.addView(photo, Ui.fixed(a, 156, 156));
-        who.addView(ring, Ui.fixed(a, 172, 172));
-        Ui.add(who, Ui.centered(Ui.bold(a, "Abhishek", 24, Ui.TEXT)), 12);
-        who.addView(Ui.centered(Ui.text(a, "Founder of FocusLock", 14, Ui.ACCENT)));
-        box.addView(who);
+        TextView close = Ui.centered(Ui.text(a, "✕", 18, 0xFFFFFFFF));
+        close.setBackground(Ui.round(a, 0x99000000, 20));
+        close.setContentDescription("Close");
+        close.setOnClickListener(v -> page.dismiss());
+        FrameLayout hero = new FrameLayout(a);
+        hero.addView(photo, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT));
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(Ui.dp(a, 40), Ui.dp(a, 40),
+                Gravity.TOP | Gravity.END);
+        corner.setMargins(0, Ui.dp(a, 14), Ui.dp(a, 14), 0);
+        hero.addView(close, corner);
+
+        Ui.add(box, Ui.bold(a, "Abhishek Purohit", 26, Ui.TEXT), 0);
+        box.addView(Ui.text(a, "Founder of FocusLock", 14, Ui.ACCENT));
+        ImageView sign = new ImageView(a);
+        sign.setImageResource(R.drawable.signature);
+        sign.setColorFilter(Ui.TEXT);
+        sign.setScaleType(ImageView.ScaleType.FIT_START);
+        sign.setContentDescription("Signature of Abhishek Purohit");
+        LinearLayout.LayoutParams narrow = Ui.fixed(a, 150, 58);
+        narrow.topMargin = Ui.dp(a, 8);
+        box.addView(sign, narrow);
 
         Ui.add(box, Ui.bold(a, "Hi, thanks for being a part of FocusLock!", 22, Ui.TEXT), 26);
         paragraph(a, box, "I’m Abhishek, the founder of this app. I built it together with Claude, "
@@ -72,18 +79,14 @@ final class About {
                 "No account and no internet permission. Your data stays on your phone.");
         point(a, box, IconView.PLAY, "Made for students", "Study channels, daily limits and strict mode.");
 
-        Ui.add(box, Ui.text(a, "Keep going,", 15, Ui.MUTED), 28);
-        ImageView sign = new ImageView(a);
-        sign.setImageResource(R.drawable.signature);
-        sign.setColorFilter(Ui.TEXT);
-        sign.setAdjustViewBounds(true);
-        sign.setScaleType(ImageView.ScaleType.FIT_START);
-        sign.setContentDescription("Signature of Abhishek");
-        box.addView(sign, Ui.fixed(a, 190, 76));
+        Ui.add(box, Ui.text(a, "Keep going.", 15, Ui.MUTED), 24);
 
         ScrollView scroll = new ScrollView(a);
         scroll.setBackground(Ui.backdrop(Ui.ACCENT));
-        scroll.addView(box);
+        LinearLayout all = Ui.column(a);
+        all.addView(hero);
+        all.addView(box);
+        scroll.addView(all);
         page.setContentView(scroll);
         page.show();
     }
