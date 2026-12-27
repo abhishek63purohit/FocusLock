@@ -25,6 +25,7 @@ final class LockOverlay {
     private TextView state, emergency, pause;
     private LinearLayout addRow;
     private View stop;
+    private long askedStop;
 
     LockOverlay(BlockerService service) {
         this.service = service;
@@ -87,8 +88,21 @@ final class LockOverlay {
         });
         addRow.addView(pause, Ui.weight(service));
         Ui.add(box, addRow);
+        askedStop = 0;
         stop = Ui.ghost(service, "Stop session", Ui.BAD, new Runnable() {
-            public void run() { Engine.stop(service); hide(); }
+            public void run() {
+                if (Engine.now() - askedStop > 5000) {   // ask first; a second tap stops
+                    askedStop = Engine.now();
+                    final TextView button = (TextView) stop;
+                    button.setText("Are you sure? Tap again to stop");
+                    button.postDelayed(new Runnable() {
+                        public void run() { button.setText("Stop session"); }
+                    }, 5000);
+                } else if (Engine.now() - askedStop > 700) {
+                    Engine.stop(service);
+                    hide();
+                }
+            }
         });
         Ui.add(box, stop);
         Ui.add(box, Ui.row(service,

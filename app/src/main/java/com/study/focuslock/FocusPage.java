@@ -1,5 +1,11 @@
 package com.study.focuslock;
 
+import android.widget.ScrollView;
+import android.view.WindowManager;
+import android.view.Window;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.ColorDrawable;
+import android.app.Dialog;
 import android.content.Intent;
 import android.view.Gravity;
 import android.widget.LinearLayout;
@@ -129,7 +135,8 @@ final class FocusPage extends Page {
         }
         if (!s.strict) {
             controls.addView(Ui.ghost(a, "Stop session", Ui.BAD, () -> a.confirm("Stop this session?",
-                    "Your progress so far is kept in Stats.", "Stop", () -> {
+                    "You still have " + Ui.left(Engine.sync(a).remainingMs)
+                    + " in this round. Your progress so far is kept in Stats.", "Stop", () -> {
                         Engine.stop(a);
                         a.render();
                     })), Ui.weight(a));
@@ -147,6 +154,7 @@ final class FocusPage extends Page {
 
     // ---------------- not running ----------------
 
+    /** The home screen: today's goal, screen time and one big button. */
     private void setup(LinearLayout page) {
         long done = Store.prefs(a).getLong("done", 0);
         if (done > 0) completed(page, done);
@@ -155,12 +163,58 @@ final class FocusPage extends Page {
         String hello = hour < 5 ? "Late night focus" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon"
                 : "Good evening";
         page.addView(Ui.bold(a, hello, 28, Ui.TEXT));
-        long today = Store.stat(a, "focus", System.currentTimeMillis());
         int streak = StatsData.streak(a);
-        page.addView(Ui.text(a, StatsMath.duration(today) + " focused today"
-                + (streak > 0 ? "  ·  " + streak + " day streak" : ""), 14, Ui.MUTED));
+        page.addView(Ui.text(a, streak > 0 ? streak + " day streak. Keep it going." : "One session at a time.",
+                14, Ui.MUTED));
 
-        int color = strict ? Ui.PURPLE : Ui.ACCENT;
+        final int target = Store.prefs(a).getInt("goal_min", 180);
+        RingView goal = new RingView(a);
+        goal.goal(Store.stat(a, "focus", System.currentTimeMillis()), target * Session.MINUTE);
+        goal.setOnClickListener(v -> Ui.type(a, "Daily goal in minutes", target, 15, 720, minutes -> {
+            Store.prefs(a).edit().putInt("goal_min", minutes).apply();
+            a.render();
+        }));
+        Ui.add(page, goal, 8);
+        page.addView(Ui.centered(Ui.text(a, "Focused today. Tap the ring to change your goal.", 12, Ui.MUTED)));
+
+        final boolean usage = a.usageAccess();
+        LinearLayout screen = Ui.card(a);
+        screen.addView(Ui.bold(a, usage ? StatsMath.duration(StatsData.today(a)) : "Screen time", 22, Ui.TEXT));
+        screen.addView(Ui.text(a, usage ? "Screen time today  ›" : "Allow usage access to see it  ›", 13, Ui.MUTED));
+        screen.setOnClickListener(v -> a.goTo(usage ? MainActivity.STATS : MainActivity.SETUP));
+        Ui.springy(screen);
+        Ui.add(page, screen, 16);
+
+        Ui.add(page, Ui.primary(a, "Start focus timer  ▶", strict ? Ui.PURPLE : Ui.ACCENT, this::openSettings), 22);
+    }
+
+    /** A sheet that slides up with everything about the next session. */
+    private void openSettings() {
+        final Dialog sheet = new Dialog(a);
+        sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        ScrollView scroll = new ScrollView(a);
+        final LinearLayout box = Ui.column(a);
+        box.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 16), Ui.dp(a, 24));
+        scroll.addView(box);
+        GradientDrawable back = Ui.round(a, Ui.BACKGROUND, 28);
+        float r = Ui.dp(a, 28);
+        back.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        scroll.setBackground(back);
+        sheet.setContentView(scroll);
+        fill(box, sheet);
+        Window w = sheet.getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(0));
+        w.setGravity(Gravity.BOTTOM);
+        w.setWindowAnimations(android.R.style.Animation_InputMethod);
+        sheet.show();
+        w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+    }
+
+    private void fill(final LinearLayout box, final Dialog sheet) {
+        box.removeAllViews();
+        final int color = strict ? Ui.PURPLE : Ui.ACCENT;
+        box.addView(Ui.bold(a, "Focus settings", 20, Ui.TEXT));
+
         LinearLayout presets = new LinearLayout(a);
         for (int i = 0; i < PRESETS.length; i++) {
             int[] p = PRESETS[i];
@@ -168,16 +222,30 @@ final class FocusPage extends Page {
                 focus = p[0];
                 rest = p[1];
                 rounds = p[2];
-                a.render();
+                fill(box, sheet);
             }), Ui.weight(a));
         }
-        Ui.add(page, presets, 16);
+        Ui.add(box, presets, 12);
 
         LinearLayout time = Ui.card(a);
-        time.addView(Ui.stepper(a, "Focus", " min", focus, 1, 720, 5, v -> { focus = v; a.render(); }));
-        time.addView(Ui.stepper(a, "Break", " min", rest, 0, 60, 1, v -> { rest = v; a.render(); }));
-        time.addView(Ui.stepper(a, "Rounds", "", rounds, 1, 24, 1, v -> { rounds = v; a.render(); }));
-        Ui.add(page, time);
+        time.addView(Ui.stepper(a, "Focus", " min", focus, 1, 720, 5, v -> { focus = v; fill(box, sheet); }));
+        time.addView(Ui.stepper(a, "Break", " min", rest, 0, 60, 1, v -> { rest = v; fill(box, sheet); }));
+        time.addView(Ui.stepper(a, "Rounds", "", rounds, 1, 24, 1, v -> { rounds = v; fill(box, sheet); }));
+        Ui.add(box, time);
+
+        Ui.add(box, toggle(IconView.LOCK, "Strict mode", "You cannot stop until the timer ends", strict, on -> {
+            strict = on == 1;
+            fill(box, sheet);
+        }));
+        int channels = StudyTube.channels(a).size();
+        boolean study = Store.flag(a, "yt_study", true);
+        String about = !study ? "Off: YouTube is blocked during focus"
+                : channels == 0 ? "Add channels on the Apps tab, or YouTube stays blocked"
+                : "Only your study channels: " + channels;
+        Ui.add(box, toggle(IconView.CHECK, "YouTube study mode", about, study, on -> {
+            Store.setFlag(a, "yt_study", on == 1);
+            fill(box, sheet);
+        }));
 
         LinearLayout sos = Ui.card(a);
         LinearLayout title = Ui.line(a);
@@ -195,42 +263,31 @@ final class FocusPage extends Page {
             percent = PERCENTS[i];
             amount.setText(emergencyText());
         }), 10);
-        Ui.add(page, sos);
-
-        LinearLayout lock = Ui.card(a);
-        LinearLayout line = Ui.line(a);
-        line.addView(Ui.badge(a, IconView.LOCK, Ui.PURPLE), Ui.fixed(a, 42, 42));
-        LinearLayout words = Ui.column(a);
-        words.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 8), 0);
-        words.addView(Ui.heading(a, "Strict mode"));
-        words.addView(Ui.text(a, "No stop button until time is up", 12, Ui.MUTED));
-        line.addView(words, Ui.grow());
-        Switch sw = new Switch(a);
-        sw.setChecked(strict);
-        sw.setOnCheckedChangeListener((b, on) -> {
-            strict = on;
-            a.render();
-        });
-        line.addView(sw);
-        lock.addView(line);
-        Ui.add(page, lock);
-
-        LinearLayout tube = Ui.card(a);
-        tube.addView(Ui.heading(a, "YouTube during focus"));
-        Ui.add(tube, Ui.segmented(a, new String[]{"Study channels", "Blocked"},
-                Store.flag(a, "yt_study", true) ? 0 : 1, color,
-                i -> Store.setFlag(a, "yt_study", i == 0)), 10);
-        int channels = StudyTube.channels(a).size();
-        Ui.add(tube, Ui.text(a, channels == 0
-                ? "No study channels yet, so YouTube stays blocked. Add them on the Apps tab."
-                : "Study channels on your list: " + channels, 12, Ui.MUTED), 8);
-        Ui.add(page, tube);
+        Ui.add(box, sos);
 
         long total = (long) focus * rounds + (long) rest * (rounds - 1);
-        Ui.add(page, Ui.primary(a, "Start focusing  ·  " + StatsMath.duration(total * Session.MINUTE), color,
-                this::start), 18);
-        Ui.add(page, Ui.centered(Ui.text(a, "Ends around " + clockTime(total * Session.MINUTE) + "  ·  "
+        Ui.add(box, Ui.primary(a, "Start focus now  ·  " + StatsMath.duration(total * Session.MINUTE), color,
+                () -> start(sheet)), 18);
+        Ui.add(box, Ui.centered(Ui.text(a, "Ends around " + clockTime(total * Session.MINUTE) + "  ·  "
                 + Store.allowed(a).size() + " study apps + phone and alarms", 12, Ui.MUTED)), 8);
+    }
+
+    /** A settings card with a switch. The pick gets 1 for on and 0 for off. */
+    private LinearLayout toggle(int shape, String name, String about, boolean value, Ui.Pick pick) {
+        LinearLayout card = Ui.card(a);
+        LinearLayout line = Ui.line(a);
+        line.addView(Ui.badge(a, shape, value ? Ui.GOOD : Ui.PURPLE), Ui.fixed(a, 42, 42));
+        LinearLayout words = Ui.column(a);
+        words.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 8), 0);
+        words.addView(Ui.heading(a, name));
+        words.addView(Ui.text(a, about, 12, Ui.MUTED));
+        line.addView(words, Ui.grow());
+        Switch sw = new Switch(a);
+        sw.setChecked(value);
+        sw.setOnCheckedChangeListener((b, on) -> pick.pick(on ? 1 : 0));
+        line.addView(sw);
+        card.addView(line);
+        return card;
     }
 
     private String emergencyText() {
@@ -253,13 +310,17 @@ final class FocusPage extends Page {
         page.addView(new android.view.View(a), Ui.fixed(a, 1, 18));
     }
 
-    private void start() {
-        if (!a.ready(strict)) return;
+    private void start(Dialog sheet) {
+        if (!a.ready(strict)) {
+            sheet.dismiss();
+            return;
+        }
         if ((long) focus * rounds + (long) rest * (rounds - 1) > 720) {
             a.toast("A session can be 12 hours at most");
             return;
         }
         Runnable go = () -> {
+            sheet.dismiss();
             Store.prefs(a).edit().putInt("ui_focus", focus).putInt("ui_break", rest).putInt("ui_rounds", rounds)
                     .putBoolean("ui_strict", strict).putInt("ui_emergency", percent).apply();
             Engine.start(a, focus * Session.MINUTE, rest * Session.MINUTE, rounds, strict, percent);

@@ -255,7 +255,7 @@ final class Ui {
         return b;
     }
 
-    private static void type(Context c, String label, int value, int min, int max, Pick pick) {
+    static void type(Context c, String label, int value, int min, int max, Pick pick) {
         EditText box = new EditText(c);
         box.setInputType(InputType.TYPE_CLASS_NUMBER);
         box.setText(String.valueOf(value));

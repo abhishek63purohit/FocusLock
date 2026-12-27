@@ -35,6 +35,24 @@ final class StatsData {
         return StatsMath.streak(focus, STREAK_MINIMUM);
     }
 
+    /** Screen time since midnight, for the home screen. Lighter than load(). */
+    static long today(Context c) {
+        UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);
+        Set<String> skip = Apps.launchers(c);
+        skip.add("com.android.systemui");
+        long start = midnight(0), now = System.currentTimeMillis();
+        UsageEvents events = usm.queryEvents(start, now);
+        List<UsageMath.Ev> list = new ArrayList<>();
+        UsageEvents.Event e = new UsageEvents.Event();
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e);
+            list.add(new UsageMath.Ev(e.getPackageName(), e.getClassName(), e.getEventType(), e.getTimeStamp()));
+        }
+        long total = 0;
+        for (long v : UsageMath.compute(list, start, now, skip).perApp.values()) total += v;
+        return total;
+    }
+
     static StatsData load(Context c) {
         StatsData data = new StatsData();
         UsageStatsManager usm = (UsageStatsManager) c.getSystemService(Context.USAGE_STATS_SERVICE);

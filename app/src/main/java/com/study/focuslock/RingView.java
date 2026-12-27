@@ -21,6 +21,15 @@ final class RingView extends View {
 
     RingView(Context c) { super(c); }
 
+    /** Today's focused time against the daily goal. */
+    void goal(long done, long target) {
+        color = done >= target ? Ui.GOOD : Ui.ACCENT;
+        time = StatsMath.duration(done);
+        label = "GOAL " + StatsMath.duration(target);
+        goal = Math.min(1f, done / (float) target);
+        invalidate();
+    }
+
     void set(Session s) {
         color = Ui.stateColor(s);
         time = Engine.clock(s.emergency ? s.emergencyLeftMs : s.remainingMs);

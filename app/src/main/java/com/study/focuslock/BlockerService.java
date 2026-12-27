@@ -137,6 +137,17 @@ public class BlockerService extends AccessibilityService {
                 return;
             }
         }
+        // MIUI's clear button in Recent apps stops this service, so Recents is closed while locked.
+        if (s.active || strictRule) {
+            for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
+                if (launchers.contains(app.getKey()) && mentions(app.getValue(), "Security scan")
+                        && mentions(app.getValue(), "Manage apps")) {
+                    goHome();
+                    toast("Recent apps is closed while a lock is on");
+                    return;
+                }
+            }
+        }
         // 2. Uninstall pop-ups on the home screen and in the Play Store.
         for (Map.Entry<String, AccessibilityNodeInfo> app : front.entrySet()) {
             if ((launchers.contains(app.getKey()) || "com.android.vending".equals(app.getKey()))
