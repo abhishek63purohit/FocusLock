@@ -87,6 +87,7 @@ final class About {
         all.addView(hero);
         all.addView(box);
         scroll.addView(all);
+        Ui.clearOfBars(scroll);
         page.setContentView(scroll);
         page.show();
     }

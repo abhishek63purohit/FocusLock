@@ -33,6 +33,12 @@ final class Quotes {
         return LINES[i];
     }
 
+    /** Only where the screen reaches under the status bar. */
+    private static int statusBar(Activity a) {
+        int id = a.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        return android.os.Build.VERSION.SDK_INT >= 35 && id > 0 ? a.getResources().getDimensionPixelSize(id) : 0;
+    }
+
     static void show(Activity a) {
         final FrameLayout host = a.findViewById(android.R.id.content);
         if (showing != null && showing.getParent() == host) return;
@@ -55,7 +61,7 @@ final class Quotes {
 
         FrameLayout.LayoutParams place = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP);
-        place.setMargins(Ui.dp(a, 14), Ui.dp(a, 76), Ui.dp(a, 14), 0);
+        place.setMargins(Ui.dp(a, 14), Ui.dp(a, 76) + statusBar(a), Ui.dp(a, 14), 0);
         host.addView(card, place);
         showing = card;
 

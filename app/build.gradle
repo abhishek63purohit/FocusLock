@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace 'com.study.focuslock'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.study.focuslock'
         minSdk 29          // Android 10, what the Redmi Note 9 shipped with
-        targetSdk 31       // Android 12, its last update
-        versionCode 18
-        versionName '1.0'
+        targetSdk 36       // Android 16, needed for Google Play
+        versionCode 19
+        versionName '1.1'
     }
 
     // The private release key is not in the project. GitHub Actions provides it from repository secrets.

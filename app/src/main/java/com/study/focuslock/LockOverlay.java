@@ -200,6 +200,7 @@ final class LockOverlay {
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
+        Ui.clearOfBars(scroll);
         windows.addView(scroll, lp);
         view = scroll;
         Ui.enter(box);
