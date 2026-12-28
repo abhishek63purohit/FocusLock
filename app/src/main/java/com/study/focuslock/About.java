@@ -64,8 +64,7 @@ final class About {
         box.addView(sign, narrow);
 
         Ui.add(box, Ui.bold(a, "Hi, thanks for being a part of FocusLock!", 22, Ui.TEXT), 26);
-        paragraph(a, box, "I’m Abhishek, the founder of this app. I built it together with Claude, "
-                + "an AI made by Anthropic.");
+        paragraph(a, box, "I’m Abhishek, the founder of this app. I built it together with Claude.");
         Ui.add(box, Ui.bold(a, "Why I built FocusLock", 18, Ui.TEXT), 24);
         paragraph(a, box, "A phone can teach you almost anything. It can also take a whole evening, one "
                 + "video at a time. Students don’t need less technology. They need technology that stays on "
@@ -74,9 +73,9 @@ final class About {
                 + "you planned to study stay yours.");
         paragraph(a, box, "You don’t have to be perfect. Start one session today. That is how it begins.");
 
-        point(a, box, IconView.CHECK, "Every feature is free", "No payments, no premium and no ads.");
+        point(a, box, IconView.CHECK, "Every feature is free", "No payments, no premium and few ads.");
         point(a, box, IconView.LOCK, "Private by design",
-                "No account and no internet permission. Your data stays on your phone.");
+                "Your data stays on your phone.");
         point(a, box, IconView.PLAY, "Made for students", "Study channels, daily limits and strict mode.");
 
         Ui.add(box, Ui.text(a, "Keep going.", 15, Ui.MUTED), 24);
