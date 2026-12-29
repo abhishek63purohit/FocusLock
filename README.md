@@ -1,7 +1,7 @@
 # FocusLock
 
 A free study lock for Android: focus sessions, daily app limits, Shorts and Reels blocking, and YouTube
-study channels. No ads, no account, and no internet permission, so your data stays on your phone.
+study channels. No sign-up. Blocking works offline; only the optional Groups feature uses the internet.
 
 Made by Abhishek Purohit, built with Claude.
 
@@ -28,7 +28,13 @@ Uninstall protection with the shortest time first.
 
 ## Privacy
 FocusLock uses Accessibility to see which app and short-video screen is open, and to read the channel name in
-YouTube study mode. It stores your settings, limits and screen-time totals on the phone only. It sends nothing.
+YouTube study mode. That, your settings, limits and screen time stay on the phone.
+
+**Groups is optional.** If you join, it signs in anonymously to Google Firebase and stores your nickname,
+avatar number, groups and focus minutes (today and this week). Members of your group see them; public group
+names are visible to all users. No real name, email, photo, app names or screen content is sent. **Delete my
+Groups data** in the Groups tab removes your entries. Under 18? Ask your parent or guardian before joining.
+
 "Send feedback" opens your email app, and you choose whether to send.
 
 ## Feedback

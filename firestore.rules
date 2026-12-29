@@ -1,0 +1,60 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    // A group's id is its 6-character code
+    match /groups/{code} {
+      // Anyone with the code can open a group. Only public groups can be browsed.
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.public == true && request.query.limit <= 30;
+
+      allow create: if signedIn()
+        && code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.keys().hasOnly(['name', 'public', 'owner'])
+        && request.resource.data.keys().hasAll(['name', 'public', 'owner'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.public is bool
+        && request.resource.data.name is string
+        && request.resource.data.name.matches('^[A-Za-z0-9][A-Za-z0-9 ]{1,18}[A-Za-z0-9]$')
+        && !request.resource.data.name.matches('.*[0-9]{4,}.*');   // no phone numbers
+
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      match /members/{uid} {
+        function mine() { return signedIn() && request.auth.uid == uid; }
+        function member() {
+          return signedIn()
+            && exists(/databases/$(database)/documents/groups/$(code)/members/$(request.auth.uid));
+        }
+
+        // Only people in the group can see who is in it
+        allow get: if mine() || member();
+        allow list: if member();
+
+        allow create, update: if mine()
+          && exists(/databases/$(database)/documents/groups/$(code))
+          && request.resource.data.keys().hasOnly(['nick', 'avatar', 'day', 'today', 'week', 'total'])
+          && request.resource.data.keys().hasAll(['nick', 'avatar', 'day', 'today', 'week', 'total'])
+          // letters only, so a nickname cannot carry a phone number or a social handle
+          && request.resource.data.nick.matches('^[A-Za-z][A-Za-z ]{0,10}[A-Za-z]$')
+          && request.resource.data.avatar is int
+          && request.resource.data.avatar >= 0 && request.resource.data.avatar < 12
+          && request.resource.data.day.matches('^[0-9]{8}$')
+          && request.resource.data.week.matches('^[0-9]{8}$')
+          // focus minutes, with limits against silly values: 16 hours a day
+          && request.resource.data.today is int
+          && request.resource.data.today >= 0 && request.resource.data.today <= 960
+          && request.resource.data.total is int
+          && request.resource.data.total >= request.resource.data.today
+          && request.resource.data.total <= 6720;
+
+        // Leave a group, or the owner removes someone
+        allow delete: if mine()
+          || (signedIn()
+              && get(/databases/$(database)/documents/groups/$(code)).data.owner == request.auth.uid);
+      }
+    }
+  }
+}

@@ -2,6 +2,16 @@ plugins {
     id 'com.android.application'
 }
 
+// Firebase project details for Groups, read from google-services.json (no Google plugin needed)
+def firebaseKey = '', firebaseProject = ''
+def services = file('google-services.json')
+if (services.exists()) {
+    def json = new groovy.json.JsonSlurper().parse(services)
+    firebaseProject = json.project_info.project_id
+    firebaseKey = json.client.find { it.client_info.android_client_info.package_name == 'com.study.focuslock' }
+            .api_key[0].current_key
+}
+
 android {
     namespace 'com.study.focuslock'
     compileSdk 36
@@ -10,8 +20,10 @@ android {
         applicationId 'com.study.focuslock'
         minSdk 29          // Android 10, what the Redmi Note 9 shipped with
         targetSdk 36       // Android 16, needed for Google Play
-        versionCode 19
-        versionName '1.1'
+        versionCode 20
+        versionName '1.2'
+        resValue 'string', 'fb_api_key', firebaseKey
+        resValue 'string', 'fb_project', firebaseProject
     }
 
     // The private release key is not in the project. GitHub Actions provides it from repository secrets.

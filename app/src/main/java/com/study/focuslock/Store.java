@@ -8,7 +8,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
 
-/** Everything saved on the phone. Nothing ever leaves it: the app has no internet permission. */
+/** Everything saved on the phone. Only Groups sends anything: see {@link Cloud}. */
 final class Store {
     static SharedPreferences prefs(Context c) {
         return c.getApplicationContext().getSharedPreferences("focuslock", Context.MODE_PRIVATE);

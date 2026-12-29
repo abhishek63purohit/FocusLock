@@ -75,7 +75,8 @@ final class About {
 
         point(a, box, IconView.CHECK, "Every feature is free", "No payments, no premium and few ads.");
         point(a, box, IconView.LOCK, "Private by design",
-                "Your data stays on your phone.");
+                "Blocking works offline. Only if you join Groups, your nickname, avatar and focus "
+                        + "minutes are sent online. App names, channels and your screen never are.");
         point(a, box, IconView.PLAY, "Made for students", "Study channels, daily limits and strict mode.");
 
         Ui.add(box, Ui.text(a, "Keep going.", 15, Ui.MUTED), 24);

@@ -22,10 +22,10 @@ import android.widget.Toast;
 
 /** The window and bottom navigation. Each tab is built by its own Page class. */
 public class MainActivity extends Activity {
-    static final int FOCUS = 0, APPS = 1, LIMITS = 2, STATS = 3, SETUP = 4;
-    private static final String[] NAMES = {"Focus", "Apps", "Limits", "Stats", "Setup"};
+    static final int FOCUS = 0, APPS = 1, LIMITS = 2, STATS = 3, GROUPS = 4, SETUP = 5;
+    private static final String[] NAMES = {"Focus", "Apps", "Limits", "Stats", "Groups", "Setup"};
     private static final int[] ICONS = {IconView.CLOCK, IconView.GRID, IconView.HOURGLASS, IconView.BARS,
-            IconView.SLIDERS};
+            IconView.PEOPLE, IconView.SLIDERS};
 
     /** True while this screen is in front, so the floating timer can stay out of the way. */
     static boolean visible;
@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
         pages[APPS] = new AppsPage(this);
         pages[LIMITS] = new LimitsPage(this);
         pages[STATS] = new StatsPage(this);
+        pages[GROUPS] = new GroupsPage(this);
         pages[SETUP] = new SetupPage(this);
 
         root = Ui.column(this);
@@ -86,7 +87,7 @@ public class MainActivity extends Activity {
             LinearLayout item = Ui.column(this);
             item.setGravity(Gravity.CENTER_HORIZONTAL);
             icons[i] = new IconView(this, ICONS[i], Ui.MUTED);
-            item.addView(icons[i], Ui.fixed(this, 56, 30));
+            item.addView(icons[i], Ui.fixed(this, 46, 30));
             labels[i] = Ui.centered(Ui.bold(this, NAMES[i], 11, Ui.MUTED));
             item.addView(labels[i]);
             item.setOnClickListener(v -> goTo(which));
@@ -134,6 +135,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        SyncJob.schedule(this);   // send any focus time still waiting
         // on opening the app, not on every quick trip to Settings and back
         if (serviceOn() && (leftAt == 0 || Engine.now() - leftAt > 60_000)) Quotes.show(this);
     }

@@ -42,6 +42,7 @@ final class Engine {
             else if (session.inBreak) notify(c, "Break time", "Relax for a few minutes.");
             else notify(c, "Focus time", "Round " + session.round + " of " + session.rounds);
             schedule(c);
+            SyncJob.schedule(c);
         }
         return session;
     }
@@ -84,7 +85,10 @@ final class Engine {
     }
 
     static void stop(Context c) {
-        if (sync(c).stop()) changed(c);
+        if (sync(c).stop()) {
+            changed(c);
+            SyncJob.schedule(c);
+        }
     }
 
     /** Wakes the phone when the current phase ends, even with the screen off. */
