@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "702356340478",
+    "project_id": "focuslock-2cc1f",
+    "storage_bucket": "focuslock-2cc1f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:702356340478:android:c4422b468f56d9976aafaf",
+        "android_client_info": {
+          "package_name": "com.study.focuslock"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC2cnZtYVHRtd7YqzyT_vw6pd-mg94FOyM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
