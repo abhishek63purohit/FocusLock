@@ -30,7 +30,6 @@ import org.json.JSONObject;
  * a nickname, an avatar number and focus minutes. Methods that use the network run on {@link #IO}.
  */
 final class Cloud {
-    static final String[] AVATARS = {"🦊", "🐼", "🦉", "🐯", "🐸", "🐵", "🐧", "🦁", "🐨", "🐰", "🐙", "🦄"};
     static final String NICK = "[A-Za-z][A-Za-z ]{0,10}[A-Za-z]";
     static final String GROUP_NAME = "(?!.*[0-9]{4})[A-Za-z0-9][A-Za-z0-9 ]{1,18}[A-Za-z0-9]";
     static final ExecutorService IO = Executors.newSingleThreadExecutor();
@@ -273,7 +272,12 @@ final class Cloud {
         call(c, "PATCH", "/groups/" + code + "/members/" + uid(c), mine(c));
     }
 
+    private static void onlyOne(Context c) throws Failure {
+        if (!groups(c).isEmpty()) throw new Failure(409, "Exit your group first. One group at a time.");
+    }
+
     static String create(Context c, String name, boolean open) throws IOException, JSONException {
+        onlyOne(c);
         SecureRandom random = new SecureRandom();
         StringBuilder code = new StringBuilder();
         for (int i = 0; i < 6; i++) code.append(LETTERS.charAt(random.nextInt(LETTERS.length())));
@@ -292,6 +296,7 @@ final class Cloud {
     }
 
     static String join(Context c, String code) throws IOException, JSONException {
+        onlyOne(c);
         JSONObject fields;
         try {
             fields = new JSONObject(call(c, "GET", "/groups/" + code, null)).getJSONObject("fields");
@@ -345,7 +350,7 @@ final class Cloud {
             Member m = new Member();
             m.uid = doc.getString("name").substring(doc.getString("name").lastIndexOf('/') + 1);
             m.nick = get(f, "nick");
-            m.avatar = Math.max(0, Math.min(AVATARS.length - 1, number(f, "avatar")));
+            m.avatar = Math.max(0, number(f, "avatar"));
             m.today = get(f, "day").equals(today) ? number(f, "today") : 0;
             m.total = get(f, "week").equals(week) ? number(f, "total") : 0;
             list.add(m);

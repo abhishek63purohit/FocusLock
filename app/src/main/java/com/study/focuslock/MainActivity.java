@@ -24,7 +24,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     static final int FOCUS = 0, APPS = 1, LIMITS = 2, STATS = 3, GROUPS = 4, SETUP = 5;
     private static final String[] NAMES = {"Focus", "Apps", "Limits", "Stats", "Groups", "Setup"};
-    private static final int[] ICONS = {IconView.CLOCK, IconView.GRID, IconView.HOURGLASS, IconView.BARS,
+    private static final int[] ICONS = {IconView.CLOCK, IconView.GRID, IconView.GAUGE, IconView.BARS,
             IconView.PEOPLE, IconView.SLIDERS};
 
     /** True while this screen is in front, so the floating timer can stay out of the way. */
@@ -109,7 +109,11 @@ public class MainActivity extends Activity {
         Page current = pages[tab];
         if (arriving) current.arrive();
         int color = current.color(s);
-        root.setBackground(Ui.backdrop(color));
+        boolean black = tab == GROUPS;   // Groups has its own plain black look
+        if (black) root.setBackgroundColor(GroupsPage.BLACK);
+        else root.setBackground(Ui.backdrop(color));
+        getWindow().setStatusBarColor(black ? GroupsPage.BLACK : Ui.BACKGROUND);
+        getWindow().setNavigationBarColor(black ? GroupsPage.BLACK : Ui.BACKGROUND);
         for (int i = 0; i < NAMES.length; i++) {
             boolean on = i == tab;
             icons[i].color(on ? Ui.on(color) : Ui.MUTED);

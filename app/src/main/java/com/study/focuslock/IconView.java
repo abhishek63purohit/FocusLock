@@ -9,7 +9,7 @@ import android.view.View;
 /** Line icons drawn in code, so they stay sharp and can take any colour. */
 final class IconView extends View {
     static final int CLOCK = 0, GRID = 1, HOURGLASS = 2, BARS = 3, SLIDERS = 4, CHECK = 5, ALERT = 6,
-            PLAY = 7, LOCK = 8, GEAR = 9, PEOPLE = 10;
+            PLAY = 7, LOCK = 8, GEAR = 9, PEOPLE = 10, GAUGE = 11;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF box = new RectF();
@@ -71,6 +71,11 @@ final class IconView extends View {
             line(canvas, x, y, u, 8, 6, 8, 18);
             line(canvas, x, y, u, 8, 6, 18, 12);
             line(canvas, x, y, u, 8, 18, 18, 12);
+        } else if (shape == GAUGE) {
+            box.set(x + 3 * u, y + 5 * u, x + 21 * u, y + 23 * u);
+            canvas.drawArc(box, 150, 240, false, paint);
+            line(canvas, x, y, u, 12, 14, 16, 10);
+            canvas.drawCircle(x + 12 * u, y + 14 * u, 1.3f * u, paint);
         } else if (shape == PEOPLE) {
             canvas.drawCircle(x + 9 * u, y + 8.5f * u, 3.2f * u, paint);
             canvas.drawCircle(x + 17 * u, y + 9.5f * u, 2.4f * u, paint);
