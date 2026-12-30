@@ -40,7 +40,7 @@ service cloud.firestore {
           // letters only, so a nickname cannot carry a phone number or a social handle
           && request.resource.data.nick.matches('^[A-Za-z][A-Za-z ]{0,10}[A-Za-z]$')
           && request.resource.data.avatar is int
-          && request.resource.data.avatar >= 0 && request.resource.data.avatar < 12
+          && request.resource.data.avatar >= 0 && request.resource.data.avatar < 1000000
           && request.resource.data.day.matches('^[0-9]{8}$')
           && request.resource.data.week.matches('^[0-9]{8}$')
           // focus minutes, with limits against silly values: 16 hours a day
