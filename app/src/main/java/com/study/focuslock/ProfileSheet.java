@@ -6,7 +6,6 @@ import android.view.Gravity;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 
 /** Nickname and avatar, opened from Settings (or from Groups the first time). */
@@ -17,7 +16,6 @@ final class ProfileSheet {
     private final int[] parts;
     private final EditText name;
     private final CheckBox agreed;
-    private int layer;
 
     static void show(MainActivity a) { new ProfileSheet(a); }
 
@@ -42,45 +40,24 @@ final class ProfileSheet {
         fill();
     }
 
+    private void edit() {
+        AvatarEditor.show(a, AvatarView.encode(parts), code -> {
+            System.arraycopy(AvatarView.decode(code), 0, parts, 0, parts.length);
+            fill();
+        });
+    }
+
     private void fill() {
         box.removeAllViews();
         box.addView(Ui.bold(a, "Your profile", 20, Ui.TEXT));
         FrameLayout preview = new FrameLayout(a);
-        preview.addView(new AvatarView(a, AvatarView.encode(parts)),
-                new FrameLayout.LayoutParams(Ui.dp(a, 128), Ui.dp(a, 128), Gravity.CENTER));
+        AvatarView face = new AvatarView(a, AvatarView.encode(parts));
+        face.setContentDescription("Edit avatar");
+        face.setOnClickListener(v -> edit());
+        preview.addView(face, new FrameLayout.LayoutParams(Ui.dp(a, 128), Ui.dp(a, 128), Gravity.CENTER));
         Ui.add(box, preview, 12);
+        Ui.add(box, Ui.ghost(a, "Edit avatar", Ui.ACCENT, this::edit), 10);
         Ui.add(box, name, 14);
-
-        LinearLayout tabs = new LinearLayout(a);
-        for (int i = 0; i < AvatarView.LAYERS.length; i++) {
-            final int which = i;
-            tabs.addView(Ui.chip(a, AvatarView.LAYERS[i], i == layer, Ui.ACCENT, () -> {
-                layer = which;
-                fill();
-            }));
-        }
-        HorizontalScrollView across = new HorizontalScrollView(a);
-        across.addView(tabs);
-        Ui.add(box, across, 14);
-
-        LinearLayout choices = new LinearLayout(a);
-        for (int i = 0; i < AvatarView.SIZES[layer]; i++) {
-            final int which = i;
-            int[] trial = parts.clone();
-            trial[layer] = i;
-            FrameLayout ring = new FrameLayout(a);
-            ring.setBackground(Ui.outline(a, 0, i == parts[layer] ? Ui.ACCENT : 0, 34));
-            ring.addView(new AvatarView(a, AvatarView.encode(trial)),
-                    new FrameLayout.LayoutParams(Ui.dp(a, 56), Ui.dp(a, 56), Gravity.CENTER));
-            ring.setOnClickListener(v -> {
-                parts[layer] = which;
-                fill();
-            });
-            choices.addView(ring, new LinearLayout.LayoutParams(Ui.dp(a, 68), Ui.dp(a, 68)));
-        }
-        HorizontalScrollView options = new HorizontalScrollView(a);
-        options.addView(choices);
-        Ui.add(box, options, 10);
 
         if (Cloud.nick(a).isEmpty()) Ui.add(box, agreed, 12);
         Ui.add(box, Ui.primary(a, "Save", Ui.ACCENT, () -> {

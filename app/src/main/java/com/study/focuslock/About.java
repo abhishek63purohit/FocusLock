@@ -81,6 +81,8 @@ final class About {
 
         Ui.add(box, Ui.text(a, "Keep going.", 15, Ui.MUTED), 24);
 
+        Ui.add(box, Ui.text(a, "Avatar drawings: Open Peeps by Pablo Stanley (CC0).", 12, Ui.MUTED), 16);
+
         ScrollView scroll = new ScrollView(a);
         scroll.setBackground(Ui.backdrop(Ui.ACCENT));
         LinearLayout all = Ui.column(a);
