@@ -40,7 +40,7 @@ final class AvatarEditor {
         close.setContentDescription("Close");
         close.setOnClickListener(v -> page.dismiss());
         top.addView(close, Ui.fixed(a, 44, 44));
-        top.addView(new View(a), Ui.grow());
+        top.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1));
         TextView done = Ui.centered(Ui.bold(a, "Save", 15, 0xFF111111));
         done.setPadding(Ui.dp(a, 26), Ui.dp(a, 11), Ui.dp(a, 26), Ui.dp(a, 11));
         done.setBackground(Ui.round(a, WHITE, 24));
