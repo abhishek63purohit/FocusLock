@@ -111,7 +111,7 @@ final class LimitsPage extends Page {
         LinearLayout what = step("What to limit");
         LinearLayout pick = Ui.line(a);
         pick.setPadding(Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 10));
-        pick.setBackground(Ui.outline(a, Ui.BACKGROUND, Ui.LINE, 16));
+        pick.setBackground(Ui.outline(a, Ui.BACKGROUND, Ui.LINE, 10));
         if (target != null) pick.addView(targetIcon(target), Ui.fixed(a, 34, 34));
         TextView name = Ui.bold(a, target == null ? "Choose an app or feed" : Apps.targetName(a, target),
                 15, Ui.TEXT);

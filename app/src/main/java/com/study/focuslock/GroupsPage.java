@@ -6,6 +6,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.text.InputFilter;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -16,7 +17,7 @@ import java.util.List;
 /** Your one group and its ranking, or the ways to get into one. Black, with green accents. */
 final class GroupsPage extends Page {
     static final int BLACK = 0xFF000000;
-    private static final int CARD = 0xFF141416, RAISED = 0xFF222226, GREEN = 0xFF4ADE80, WHITE = 0xFFFFFFFF,
+    private static final int CARD = 0xFF161618, RAISED = 0xFF232327, EDGE = 0xFF333338, GREEN = 0xFF4ADE80, WHITE = 0xFFFFFFFF,
             GREY = 0xFF9A9AA2;
     private static final int[] MEDALS = {0xFFFFC94A, 0xFFC9CED6, 0xFFD08B5B};   // gold, silver, bronze
 
@@ -26,6 +27,7 @@ final class GroupsPage extends Page {
     private boolean loading;
     private long loadedAt;
     private int period;                   // 0 this week, 1 today
+    private boolean all;                  // show every public group
 
     GroupsPage(MainActivity a) { super(a); }
 
@@ -40,19 +42,22 @@ final class GroupsPage extends Page {
 
     @Override
     void build(LinearLayout page) {
-        page.addView(Ui.bold(a, "Focus groups", 28, WHITE));
-        page.addView(Ui.text(a, "Others see only your nickname, avatar and focus time.", 13, GREY));
+        LinearLayout title = Ui.line(a);
+        title.addView(Ui.bold(a, "Focus Groups", 22, WHITE), Ui.grow());
+        title.addView(button("?  Help", CARD, WHITE, this::helpSheet));
+        page.addView(title);
         if (!Cloud.ready(a)) {
             note(page, "Groups is not set up in this build.");
             return;
         }
         if (message != null) note(page, message);
         if (Cloud.nick(a).isEmpty()) {
-            LinearLayout card = card();
-            card.addView(Ui.bold(a, "Make your profile first", 18, WHITE));
-            card.addView(Ui.text(a, "A nickname and an avatar. You can change them later in Settings.", 13, GREY));
-            Ui.add(card, Ui.button(a, "Set up profile", GREEN, () -> ProfileSheet.show(a)), 14);
-            Ui.add(page, card, 20);
+            LinearLayout box = card();
+            box.setBackground(Ui.dashed(a, BLACK, EDGE, 14));
+            box.addView(Ui.bold(a, "Make your profile first", 17, WHITE));
+            box.addView(Ui.text(a, "A nickname and an avatar. Change them later in Settings.", 13, GREY));
+            Ui.add(box, button("Set up profile", GREEN, BLACK, () -> ProfileSheet.show(a)), 14);
+            Ui.add(page, box, 24);
             return;
         }
         List<Cloud.Group> mine = Cloud.groups(a);
@@ -61,25 +66,61 @@ final class GroupsPage extends Page {
         if (!loading && Engine.now() - loadedAt > 30_000) load();
     }
 
+    // ---------------- shared pieces ----------------
+
     private LinearLayout card() {
         LinearLayout card = Ui.column(a);
-        card.setPadding(Ui.dp(a, 18), Ui.dp(a, 18), Ui.dp(a, 18), Ui.dp(a, 18));
-        card.setBackground(Ui.round(a, CARD, 22));
+        card.setPadding(Ui.dp(a, 16), Ui.dp(a, 16), Ui.dp(a, 16), Ui.dp(a, 16));
+        card.setBackground(Ui.round(a, CARD, 14));
         return card;
     }
 
     private void note(LinearLayout page, String words) {
         LinearLayout card = card();
-        card.addView(Ui.text(a, words, 14, WHITE));
-        Ui.add(page, card, 16);
+        card.addView(Ui.text(a, words, 14, GREY));
+        Ui.add(page, card, 12);
     }
 
-    private TextView pill(String words, int back, int ink, Runnable action) {
-        TextView p = Ui.centered(Ui.bold(a, words, 13, ink));
-        p.setPadding(Ui.dp(a, 16), Ui.dp(a, 9), Ui.dp(a, 16), Ui.dp(a, 9));
-        p.setBackground(Ui.round(a, back, 20));
-        if (action != null) p.setOnClickListener(v -> action.run());
-        return p;
+    private TextView button(String words, int back, int ink, Runnable action) {
+        TextView b = Ui.centered(Ui.bold(a, words, 13, ink));
+        b.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 16), Ui.dp(a, 10));
+        b.setBackground(Ui.round(a, back, 10));
+        b.setOnClickListener(v -> action.run());
+        Ui.springy(b);
+        return b;
+    }
+
+    /** "Your groups ............ + Create group" */
+    private void section(LinearLayout page, String name, String link, Runnable action) {
+        LinearLayout line = Ui.line(a);
+        line.addView(Ui.bold(a, name, 17, WHITE), Ui.grow());
+        if (link != null) {
+            TextView l = Ui.bold(a, link, 14, GREEN);
+            l.setPadding(Ui.dp(a, 12), Ui.dp(a, 8), 0, Ui.dp(a, 8));
+            l.setOnClickListener(v -> action.run());
+            line.addView(l);
+        }
+        Ui.add(page, line, 24);
+    }
+
+    private TextView tile(String name) {
+        int[] colors = {GREEN, 0xFF60A5FA, 0xFFFBBF24, 0xFFF472B6, 0xFFA78BFA};
+        int color = colors[(name.hashCode() & 0x7fffffff) % colors.length];
+        TextView t = Ui.centered(Ui.bold(a, name.isEmpty() ? "?" : name.substring(0, 1)
+                .toUpperCase(java.util.Locale.ROOT), 20, color));
+        t.setBackground(Ui.round(a, Ui.mix(color, CARD, 0.16f), 12));
+        return t;
+    }
+
+    private LinearLayout words(String name, String about) {
+        LinearLayout words = Ui.column(a);
+        words.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 8), 0);
+        TextView n = Ui.bold(a, name, 16, WHITE);
+        n.setSingleLine(true);
+        n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        words.addView(n);
+        words.addView(Ui.text(a, about, 13, GREY));
+        return words;
     }
 
     private void refresh() {
@@ -89,13 +130,64 @@ final class GroupsPage extends Page {
         redraw();
     }
 
+    // ---------------- not in a group ----------------
+
+    private void outside(LinearLayout page) {
+        section(page, "Your groups", "+  Create group", this::createSheet);
+        LinearLayout box = card();
+        box.setBackground(Ui.dashed(a, BLACK, EDGE, 14));
+        LinearLayout line = Ui.line(a);
+        TextView plus = Ui.centered(Ui.text(a, "+", 26, GREEN));
+        plus.setBackground(Ui.round(a, Ui.mix(GREEN, BLACK, 0.14f), 12));
+        line.addView(plus, Ui.fixed(a, 52, 52));
+        LinearLayout text = Ui.column(a);
+        text.setPadding(Ui.dp(a, 14), 0, 0, 0);
+        text.addView(Ui.bold(a, "Start a study group", 16, WHITE));
+        LinearLayout faces = new LinearLayout(a);
+        faces.addView(new AvatarView(a, Cloud.avatar(a)), Ui.fixed(a, 28, 28));
+        for (int i = 0; i < 3; i++) {
+            View empty = new View(a);
+            empty.setBackground(Ui.outline(a, RAISED, BLACK, 14));
+            LinearLayout.LayoutParams lp = Ui.fixed(a, 28, 28);
+            lp.leftMargin = -Ui.dp(a, 8);
+            faces.addView(empty, lp);
+        }
+        Ui.add(text, faces, 8);
+        line.addView(text, Ui.grow());
+        box.addView(line);
+        box.setOnClickListener(v -> createSheet());
+        Ui.add(page, box, 8);
+        Ui.add(page, button("Have an invite code?  Join", CARD, WHITE, this::joinSheet), 10);
+
+        boolean more = open != null && open.size() > 4;
+        section(page, "Suggested groups", more ? (all ? "Show less" : "View all") : null, () -> {
+            all = !all;
+            a.render();
+        });
+        if (open == null) note(page, loading ? "Loading…" : "Could not load. Open this tab again.");
+        else if (open.isEmpty()) note(page, "No public groups yet. Make the first one.");
+        for (int i = 0; open != null && i < (all ? open.size() : Math.min(open.size(), 4)); i++) {
+            final Cloud.Group g = open.get(i);
+            LinearLayout row = Ui.line(a);
+            row.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
+            row.setBackground(Ui.round(a, CARD, 14));
+            row.addView(tile(g.name), Ui.fixed(a, 52, 52));
+            row.addView(words(g.name, "Public group"), Ui.grow());
+            row.addView(button("Join", WHITE, BLACK, () -> enter(null, () -> Cloud.join(a, g.code))));
+            Ui.add(page, row, 10);
+        }
+    }
+
     // ---------------- in a group ----------------
 
     private void inside(LinearLayout page, final Cloud.Group g) {
+        section(page, "Your group", null, null);
         LinearLayout head = card();
         LinearLayout top = Ui.line(a);
-        top.addView(Ui.bold(a, g.name, 22, WHITE), Ui.grow());
-        top.addView(pill("Exit", RAISED, Ui.BAD, () -> a.confirm("Exit this group?",
+        top.addView(tile(g.name), Ui.fixed(a, 52, 52));
+        String count = members == null ? "" : ",  " + members.size() + (members.size() == 1 ? " member" : " members");
+        top.addView(words(g.name, (g.open ? "Public" : "Private") + count), Ui.grow());
+        top.addView(button("Exit", RAISED, Ui.BAD, () -> a.confirm("Exit this group?",
                 g.mine ? "You made this group, so leaving deletes it for everyone in it."
                         : "Your entry is removed from the ranking.", "Exit", () -> {
                     a.toast("Leaving…");
@@ -108,30 +200,40 @@ final class GroupsPage extends Page {
                     });
                 })));
         head.addView(top);
-        LinearLayout facts = Ui.line(a);
-        facts.addView(pill(g.open ? "Public" : "Private", RAISED, GREEN, null));
-        TextView count = Ui.text(a, members == null ? "" : members.size()
-                + (members.size() == 1 ? " member" : " members"), 13, GREY);
-        count.setPadding(Ui.dp(a, 12), 0, 0, 0);
-        facts.addView(count);
-        Ui.add(head, facts, 8);
         LinearLayout code = Ui.line(a);
-        code.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 12));
-        code.setBackground(Ui.round(a, RAISED, 14));
+        code.setPadding(Ui.dp(a, 14), Ui.dp(a, 11), Ui.dp(a, 14), Ui.dp(a, 11));
+        code.setBackground(Ui.dashed(a, CARD, EDGE, 10));
         code.addView(Ui.text(a, "Invite code", 13, GREY), Ui.grow());
-        code.addView(Ui.bold(a, g.code + "   Copy", 15, WHITE));
+        code.addView(Ui.bold(a, g.code, 15, WHITE));
+        TextView copy = Ui.bold(a, "Copy", 14, GREEN);
+        copy.setPadding(Ui.dp(a, 16), 0, 0, 0);
+        code.addView(copy);
         code.setOnClickListener(v -> {
             ((ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE))
                     .setPrimaryClip(ClipData.newPlainText("code", g.code));
             a.toast("Code copied");
         });
         Ui.add(head, code, 14);
-        Ui.add(page, head, 18);
+        Ui.add(page, head, 8);
 
-        Ui.add(page, Ui.segmented(a, new String[]{"This week", "Today"}, period, GREEN, i -> {
-            period = i;
-            a.render();
-        }), 16);
+        LinearLayout tabs = new LinearLayout(a);
+        String[] names = {"This week", "Today"};
+        for (int i = 0; i < names.length; i++) {
+            final int which = i;
+            LinearLayout tab = Ui.column(a);
+            TextView n = Ui.centered(Ui.bold(a, names[i], 14, i == period ? WHITE : GREY));
+            n.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 10));
+            tab.addView(n);
+            View under = new View(a);
+            under.setBackgroundColor(i == period ? GREEN : EDGE);
+            tab.addView(under, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(a, 2)));
+            tab.setOnClickListener(v -> {
+                period = which;
+                a.render();
+            });
+            tabs.addView(tab, Ui.grow());
+        }
+        Ui.add(page, tabs, 14);
 
         if (members == null) {
             note(page, loading ? "Loading the ranking…" : "Ranking not loaded.");
@@ -142,27 +244,26 @@ final class GroupsPage extends Page {
         }
         LinearLayout links = new LinearLayout(a);
         links.setGravity(Gravity.CENTER);
-        links.addView(pill("Refresh", CARD, GREEN, this::refresh));
+        links.addView(button("Refresh", CARD, GREEN, this::refresh));
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         gap.leftMargin = Ui.dp(a, 10);
-        links.addView(pill("Report", CARD, GREY, () -> About.feedback(a)), gap);
+        links.addView(button("Report", CARD, GREY, () -> About.feedback(a)), gap);
         Ui.add(page, links, 18);
     }
 
     private void rank(LinearLayout page, final Cloud.Group g, final Cloud.Member m, int place) {
         boolean self = m.uid.equals(Cloud.uid(a)), medal = place < 3;
         LinearLayout row = Ui.line(a);
-        row.setPadding(Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 16), Ui.dp(a, 12));
-        int back = medal ? Ui.mix(MEDALS[place], CARD, 0.13f) : CARD;
-        row.setBackground(self ? Ui.outline(a, back, GREEN, 20) : Ui.round(a, back, 20));
-        TextView number = Ui.centered(Ui.bold(a, String.valueOf(place + 1), 14, medal ? BLACK : GREY));
-        if (medal) number.setBackground(Ui.round(a, MEDALS[place], 15));
-        row.addView(number, Ui.fixed(a, 30, 30));
+        row.setPadding(Ui.dp(a, 10), Ui.dp(a, 12), Ui.dp(a, 12), Ui.dp(a, 12));
+        if (self) row.setBackground(Ui.round(a, Ui.mix(GREEN, BLACK, 0.12f), 10));
+        TextView number = Ui.centered(Ui.bold(a, String.valueOf(place + 1), 13, medal ? BLACK : GREY));
+        if (medal) number.setBackground(Ui.round(a, MEDALS[place], 13));
+        row.addView(number, Ui.fixed(a, 26, 26));
         LinearLayout.LayoutParams face = Ui.fixed(a, 42, 42);
-        face.leftMargin = Ui.dp(a, 12);
+        face.leftMargin = Ui.dp(a, 14);
         row.addView(new AvatarView(a, m.avatar), face);
-        TextView name = Ui.bold(a, (place == 0 ? "👑 " : "") + m.nick + (self ? " (you)" : ""), 15, WHITE);
+        TextView name = Ui.bold(a, m.nick + (place == 0 ? "  👑" : "") + (self ? "  (you)" : ""), 15, WHITE);
         name.setPadding(Ui.dp(a, 12), 0, Ui.dp(a, 8), 0);
         row.addView(name, Ui.grow());
         row.addView(Ui.bold(a, StatsMath.duration((period == 0 ? m.total : m.today) * Session.MINUTE), 15,
@@ -180,38 +281,21 @@ final class GroupsPage extends Page {
                     })));
             row.addView(out);
         }
-        Ui.add(page, row, 8);
+        Ui.add(page, row, 4);
+        View line = new View(a);
+        line.setBackgroundColor(RAISED);
+        page.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(a, 1)));
     }
 
-    // ---------------- not in a group ----------------
-
-    private void outside(LinearLayout page) {
-        LinearLayout start = card();
-        start.addView(Ui.bold(a, "Study with friends", 20, WHITE));
-        start.addView(Ui.text(a, "You can be in one group at a time.", 13, GREY));
-        Ui.add(start, Ui.button(a, "Create a group", GREEN, this::createSheet), 16);
-        Ui.add(start, Ui.button(a, "Join with a code", RAISED, this::joinSheet), 10);
-        Ui.add(page, start, 18);
-
-        Ui.add(page, Ui.bold(a, "Public groups", 18, WHITE), 26);
-        if (open == null) note(page, loading ? "Loading…" : "Could not load. Open this tab again.");
-        else if (open.isEmpty()) note(page, "No public groups yet. Make the first one.");
-        for (int i = 0; open != null && i < open.size(); i++) {
-            final Cloud.Group g = open.get(i);
-            LinearLayout row = Ui.line(a);
-            row.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-            row.setBackground(Ui.round(a, CARD, 20));
-            TextView letter = Ui.centered(Ui.bold(a, g.name.isEmpty() ? "?" : g.name.substring(0, 1)
-                    .toUpperCase(java.util.Locale.ROOT), 18, GREEN));
-            letter.setBackground(Ui.round(a, RAISED, 22));
-            row.addView(letter, Ui.fixed(a, 44, 44));
-            LinearLayout words = Ui.column(a);
-            words.setPadding(Ui.dp(a, 14), 0, Ui.dp(a, 8), 0);
-            words.addView(Ui.bold(a, g.name, 16, WHITE));
-            words.addView(Ui.text(a, "Public", 12, GREY));
-            row.addView(words, Ui.grow());
-            row.addView(pill("Join", GREEN, BLACK, () -> enter(null, () -> Cloud.join(a, g.code))));
-            Ui.add(page, row, 10);
+    private void helpSheet() {
+        LinearLayout box = Ui.column(a);
+        Ui.sheet(a, box);
+        box.addView(Ui.bold(a, "How groups work", 20, Ui.TEXT));
+        for (String s : new String[]{"You can be in one group at a time.",
+                "Only your focus session time counts. The week starts on Monday.",
+                "Others in your group see your nickname, avatar and time, nothing else.",
+                "See something wrong? Use Report under the ranking."}) {
+            Ui.add(box, Ui.text(a, s, 15, Ui.MUTED), 12);
         }
     }
 
@@ -240,6 +324,7 @@ final class GroupsPage extends Page {
                 loading = false;
                 message = error;
                 if (list != null) members = list;
+                if (Cloud.groups(a).isEmpty()) loadedAt = 0;
                 redraw();
             });
         }

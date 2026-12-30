@@ -137,10 +137,17 @@ final class Ui {
         return d;
     }
 
+    /** A dashed border, for "add something here" boxes. */
+    static GradientDrawable dashed(Context c, int fill, int line, int radius) {
+        GradientDrawable d = round(c, fill, radius);
+        d.setStroke(dp(c, 2), line, dp(c, 7), dp(c, 5));
+        return d;
+    }
+
     static GradientDrawable pill(Context c, int color) {
         GradientDrawable d = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{color, lighten(color)});
-        d.setCornerRadius(dp(c, 40));
+        d.setCornerRadius(dp(c, 14));
         return d;
     }
 
@@ -165,7 +172,7 @@ final class Ui {
     static LinearLayout card(Context c) {
         LinearLayout l = column(c);
         l.setPadding(dp(c, 18), dp(c, 16), dp(c, 18), dp(c, 18));
-        l.setBackground(round(c, CARD, 22));
+        l.setBackground(round(c, CARD, 14));
         return l;
     }
 
@@ -279,17 +286,17 @@ final class Ui {
     }
 
     static TextView button(Context c, String s, int color, Runnable action) {
-        return clickable(c, s, 14, on(color), round(c, color, 16), action);
+        return clickable(c, s, 14, on(color), round(c, color, 11), action);
     }
 
     /** A quiet, outlined button for secondary and destructive actions. */
     static TextView ghost(Context c, String s, int color, Runnable action) {
-        return clickable(c, s, 14, color, outline(c, 0x00000000, alpha(color, 0x66), 16), action);
+        return clickable(c, s, 14, color, outline(c, 0x00000000, alpha(color, 0x66), 11), action);
     }
 
     static TextView chip(Context c, String s, boolean selected, int color, Runnable action) {
         TextView b = clickable(c, s, 13, selected ? TEXT : MUTED,
-                selected ? outline(c, alpha(color, 0x40), color, 14) : outline(c, BACKGROUND, LINE, 14), action);
+                selected ? outline(c, alpha(color, 0x40), color, 10) : outline(c, BACKGROUND, LINE, 10), action);
         b.setPadding(dp(c, 6), dp(c, 11), dp(c, 6), dp(c, 11));
         return b;
     }
@@ -298,17 +305,17 @@ final class Ui {
     static LinearLayout segmented(Context c, String[] names, int selected, int color, Pick pick) {
         LinearLayout bar = new LinearLayout(c);
         bar.setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4));
-        bar.setBackground(round(c, BACKGROUND, 18));
+        bar.setBackground(round(c, BACKGROUND, 12));
         final TextView[] parts = new TextView[names.length];
         for (int i = 0; i < names.length; i++) {
             final int index = i;
             parts[i] = centered(bold(c, names[i], 13, i == selected ? on(color) : MUTED));
             parts[i].setPadding(dp(c, 4), dp(c, 10), dp(c, 4), dp(c, 10));
-            parts[i].setBackground(round(c, i == selected ? color : 0x00000000, 14));
+            parts[i].setBackground(round(c, i == selected ? color : 0x00000000, 9));
             parts[i].setOnClickListener(v -> {
                 for (int j = 0; j < parts.length; j++) {
                     parts[j].setTextColor(j == index ? on(color) : MUTED);
-                    parts[j].setBackground(round(c, j == index ? color : 0x00000000, 14));
+                    parts[j].setBackground(round(c, j == index ? color : 0x00000000, 9));
                 }
                 pick.pick(index);
             });
@@ -325,7 +332,7 @@ final class Ui {
         TextView minus = round(c, "−", () -> pick.pick(Math.max(min, value - step)));
         TextView plus = round(c, "+", () -> pick.pick(Math.min(max, value + step)));
         TextView number = centered(bold(c, amount(value, unit), 16, TEXT));
-        number.setBackground(round(c, BACKGROUND, 14));
+        number.setBackground(round(c, BACKGROUND, 10));
         number.setPadding(0, dp(c, 8), 0, dp(c, 8));
         number.setOnClickListener(v -> type(c, label, unit, value, min, max, pick));
         row.addView(minus, fixed(c, 40, 40));
@@ -366,7 +373,7 @@ final class Ui {
         add(column, box, 0);
         scroll.addView(column);
         GradientDrawable back = round(c, BACKGROUND, 0);
-        float r = dp(c, 28);
+        float r = dp(c, 18);
         back.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         scroll.setBackground(back);
         clearOfBars(scroll);
@@ -406,8 +413,8 @@ final class Ui {
             for (int i = 0; i < chips.size(); i++) {
                 boolean on = values.get(i) == chosen[0];
                 chips.get(i).setTextColor(on ? TEXT : MUTED);
-                chips.get(i).setBackground(on ? outline(c, alpha(ACCENT, 0x40), ACCENT, 14)
-                        : outline(c, CARD, LINE, 14));
+                chips.get(i).setBackground(on ? outline(c, alpha(ACCENT, 0x40), ACCENT, 10)
+                        : outline(c, CARD, LINE, 10));
             }
         };
         Pick set = v -> {
@@ -451,14 +458,14 @@ final class Ui {
     static TextView tag(Context c, String s, int color) {
         TextView t = bold(c, s, 11, lighten(color));
         t.setPadding(dp(c, 9), dp(c, 3), dp(c, 9), dp(c, 3));
-        t.setBackground(round(c, alpha(color, 0x33), 10));
+        t.setBackground(round(c, alpha(color, 0x33), 7));
         return t;
     }
 
     /** An icon on a soft coloured square. */
     static IconView badge(Context c, int shape, int color) {
         IconView icon = new IconView(c, shape, lighten(color));
-        icon.setBackground(round(c, alpha(color, 0x33), 14));
+        icon.setBackground(round(c, alpha(color, 0x33), 11));
         return icon;
     }
 

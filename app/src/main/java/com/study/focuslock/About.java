@@ -129,7 +129,7 @@ final class About {
         words.setGravity(Gravity.TOP);
         words.setTextColor(Ui.TEXT);
         words.setHintTextColor(Ui.MUTED);
-        words.setBackground(Ui.round(a, Ui.CARD, 20));
+        words.setBackground(Ui.round(a, Ui.CARD, 12));
         words.setPadding(Ui.dp(a, 16), Ui.dp(a, 14), Ui.dp(a, 16), Ui.dp(a, 14));
         Ui.add(box, words, 12);
         Ui.add(box, Ui.primary(a, "Send by email", Ui.ACCENT, () -> {

@@ -30,7 +30,7 @@ final class ProfileSheet {
         name.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12)});
         name.setTextColor(Ui.TEXT);
         name.setHintTextColor(Ui.MUTED);
-        name.setBackground(Ui.round(a, Ui.CARD, 20));
+        name.setBackground(Ui.round(a, Ui.CARD, 12));
         name.setPadding(Ui.dp(a, 18), Ui.dp(a, 14), Ui.dp(a, 18), Ui.dp(a, 14));
         agreed = new CheckBox(a);
         agreed.setText("I am 18 or older, or my parent or guardian has said yes.");

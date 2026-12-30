@@ -47,7 +47,7 @@ final class Quotes {
         card.setPadding(Ui.dp(a, 18), Ui.dp(a, 16), Ui.dp(a, 20), Ui.dp(a, 18));
         GradientDrawable back = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{Ui.mix(Ui.ACCENT, Ui.CARD, 0.22f), Ui.mix(Ui.PURPLE, Ui.CARD, 0.14f)});
-        back.setCornerRadius(Ui.dp(a, 24));
+        back.setCornerRadius(Ui.dp(a, 14));
         back.setStroke(Ui.dp(a, 1), Ui.alpha(Ui.ACCENT, 0x55));
         card.setBackground(back);
         TextView mark = Ui.bold(a, "“", 46, Ui.ACCENT);

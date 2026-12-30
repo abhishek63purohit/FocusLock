@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
 
     private LinearLayout navigation() {
         LinearLayout bar = new LinearLayout(this);
-        bar.setBackground(Ui.round(this, Ui.CARD, 30));
+        bar.setBackground(Ui.round(this, Ui.CARD, 18));
         bar.setPadding(Ui.dp(this, 6), Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 8));
         for (int i = 0; i < NAMES.length; i++) {
             final int which = i;
@@ -117,7 +117,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < NAMES.length; i++) {
             boolean on = i == tab;
             icons[i].color(on ? Ui.on(color) : Ui.MUTED);
-            icons[i].setBackground(Ui.round(this, on ? color : 0x00000000, 16));
+            icons[i].setBackground(Ui.round(this, on ? color : 0x00000000, 10));
             labels[i].setTextColor(on ? Ui.TEXT : Ui.MUTED);
         }
         page.removeAllViews();

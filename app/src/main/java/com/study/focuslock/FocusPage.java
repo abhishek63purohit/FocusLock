@@ -222,7 +222,7 @@ final class FocusPage extends Page {
     private void option(LinearLayout box, Dialog sheet, int shape, String name, String about, Runnable open) {
         LinearLayout row = Ui.line(a);
         row.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-        row.setBackground(Ui.round(a, Ui.CARD, 20));
+        row.setBackground(Ui.round(a, Ui.CARD, 12));
         row.addView(Ui.badge(a, shape, Ui.ACCENT), Ui.fixed(a, 42, 42));
         LinearLayout words = Ui.column(a);
         words.setPadding(Ui.dp(a, 14), 0, 0, 0);
@@ -246,7 +246,7 @@ final class FocusPage extends Page {
             boolean on = i == Ui.chosenTheme(a);
             LinearLayout row = Ui.line(a);
             row.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 14), Ui.dp(a, 12));
-            row.setBackground(Ui.outline(a, Ui.CARD, on ? Ui.accentOf(i) : Ui.LINE, 20));
+            row.setBackground(Ui.outline(a, Ui.CARD, on ? Ui.accentOf(i) : Ui.LINE, 12));
             View swatch = new View(a);
             swatch.setBackground(Ui.round(a, Ui.accentOf(i), 17));
             row.addView(swatch, Ui.fixed(a, 34, 34));

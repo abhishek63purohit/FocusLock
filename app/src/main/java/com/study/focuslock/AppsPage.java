@@ -35,7 +35,7 @@ final class AppsPage extends Page {
         hero.setPadding(Ui.dp(a, 20), Ui.dp(a, 18), Ui.dp(a, 20), Ui.dp(a, 18));
         GradientDrawable glow = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{Ui.mix(Ui.ACCENT, Ui.CARD, 0.35f), Ui.mix(Ui.ACCENT, Ui.CARD, 0.22f)});
-        glow.setCornerRadius(Ui.dp(a, 28));
+        glow.setCornerRadius(Ui.dp(a, 16));
         hero.setBackground(glow);
         fillHero(hero, apps, allowed, locked);
         Ui.add(page, hero, 14);
@@ -86,7 +86,7 @@ final class AppsPage extends Page {
         box.setTextSize(15);
         box.setTextColor(Ui.TEXT);
         box.setHintTextColor(Ui.MUTED);
-        box.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 28));
+        box.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 12));
         box.setPadding(Ui.dp(a, 18), Ui.dp(a, 14), Ui.dp(a, 18), Ui.dp(a, 14));
         return box;
     }
@@ -153,7 +153,7 @@ final class AppsPage extends Page {
 
     private void style(View row, IconView tick, boolean on) {
         row.setBackground(Ui.outline(a, on ? Ui.mix(Ui.ACCENT, Ui.CARD, 0.16f) : Ui.CARD,
-                on ? Ui.alpha(Ui.ACCENT, 0x99) : Ui.LINE, 20));
+                on ? Ui.alpha(Ui.ACCENT, 0x99) : Ui.LINE, 12));
         tick.color(on ? Ui.on(Ui.ACCENT) : 0x00000000);
         tick.setBackground(on ? Ui.round(a, Ui.ACCENT, 15) : Ui.outline(a, 0x00000000, Ui.alpha(Ui.MUTED, 0x88), 15));
     }
@@ -176,7 +176,7 @@ final class AppsPage extends Page {
             String shown = handle ? entry : capitals(entry);
             LinearLayout row = Ui.line(a);
             row.setPadding(Ui.dp(a, 14), Ui.dp(a, 12), Ui.dp(a, 10), Ui.dp(a, 12));
-            row.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 20));
+            row.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 12));
             int[] avatars = {Ui.ACCENT, Ui.GOOD, Ui.WARN, Ui.PURPLE, Ui.BAD};
             int color = avatars[(entry.hashCode() & 0x7fffffff) % avatars.length];
             String first = entry.substring(handle && entry.length() > 1 ? 1 : 0);
@@ -247,7 +247,7 @@ final class AppsPage extends Page {
     private View feed(String label, String key, boolean locked) {
         LinearLayout row = Ui.line(a);
         row.setPadding(Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14), Ui.dp(a, 14));
-        row.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 20));
+        row.setBackground(Ui.outline(a, Ui.CARD, Ui.LINE, 12));
         row.addView(Ui.badge(a, IconView.PLAY, Ui.BAD), Ui.fixed(a, 42, 42));
         TextView name = Ui.bold(a, label, 15, Ui.TEXT);
         name.setPadding(Ui.dp(a, 14), 0, 0, 0);

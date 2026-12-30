@@ -337,6 +337,13 @@ final class Cloud {
     static List<Member> members(Context c, String code) throws IOException, JSONException {
         JSONArray docs;
         try {
+            call(c, "GET", "/groups/" + code, null);   // gone if its creator left
+        } catch (Failure f) {
+            if (f.status != 404) throw f;
+            remember(c, code, null);
+            throw new Failure(404, "This group was deleted by its creator.");
+        }
+        try {
             docs = new JSONObject(call(c, "GET", "/groups/" + code + "/members?pageSize=100", null))
                     .optJSONArray("documents");
         } catch (Failure f) {
