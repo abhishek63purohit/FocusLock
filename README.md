@@ -37,6 +37,9 @@ Groups data** in the Groups tab removes your entries. Under 18? Ask your parent 
 
 "Send feedback" opens your email app, and you choose whether to send.
 
+## Credits
+Avatar drawings are from [Open Peeps](https://openpeeps.com) by Pablo Stanley, released into the public domain (CC0).
+
 ## Feedback
 abhishek63purohit@gmail.com
 

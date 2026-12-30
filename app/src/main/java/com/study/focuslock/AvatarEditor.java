@@ -49,7 +49,10 @@ final class AvatarEditor {
             save.pick(AvatarView.encode(parts));
         });
         top.addView(done);
-        all.addView(top);
+        all.addView(top, new LinearLayout.LayoutParams(
+    LinearLayout.LayoutParams.MATCH_PARENT,
+    LinearLayout.LayoutParams.WRAP_CONTENT
+));
 
         preview = AvatarView.preview(a, code);
         int height = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.34f);
@@ -71,6 +74,12 @@ final class AvatarEditor {
         page.setContentView(all);
         fill();
         page.show();
+        if (page.getWindow() != null) {
+    page.getWindow().setLayout(
+        android.view.WindowManager.LayoutParams.MATCH_PARENT,
+        android.view.WindowManager.LayoutParams.MATCH_PARENT
+    );
+}
     }
 
     private void fill() {
