@@ -75,8 +75,9 @@ final class About {
 
         point(a, box, IconView.CHECK, "Every feature is free", "No payments, no premium and few ads.");
         point(a, box, IconView.LOCK, "Private by design",
-                "Blocking works offline. Only if you join Groups, your nickname, avatar and focus "
-                        + "minutes are sent online. App names, channels and your screen never are.");
+                "Blocking works offline. If you join Groups, your nickname, avatar and focus minutes "
+                        + "are sent online. If you allow ads, Google gets some data about your phone. "
+                        + "FocusLock never sends app names, channels or your screen.");
         point(a, box, IconView.PLAY, "Made for students", "Study channels, daily limits and strict mode.");
 
         Ui.add(box, Ui.text(a, "Keep going.", 15, Ui.MUTED), 24);

@@ -38,8 +38,8 @@ final class SetupPage extends Page {
 
         guardCard(page);
 
-        step(page, "Accessibility service", "Downloaded apps › FocusLock › On. This does the blocking. "
-                        + "Check it after every update.", service,
+        step(page, "Accessibility service", "Downloaded apps › FocusLock › On. It sees which app is on screen "
+                        + "so it can block it. Check it after every update.", service,
                 () -> a.open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)), null);
         step(page, "Usage access", "For screen time and unlock counts.", usage,
                 () -> a.open(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)), null);
@@ -54,6 +54,12 @@ final class SetupPage extends Page {
         step(page, "Device admin", "Needed for strict mode, strict limits and Uninstall protection.", adminOn,
                 () -> a.open(new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN)
                         .putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)), null);
+
+        Ui.add(page, Ui.ghost(a, Ads.on(a) ? "Ads are on. Tap to turn off" : "Ads are off. Tap to turn on",
+                Ui.MUTED, () -> {
+                    Ads.set(a, !Ads.on(a));
+                    a.render();
+                }), 16);
 
         if (adminOn && !Engine.sync(a).active && !Rules.anyStrict(a) && Rules.guardLeft(a) == 0) {
             Ui.add(page, Ui.ghost(a, "Turn device admin off", Ui.MUTED, () -> {

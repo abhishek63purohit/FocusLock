@@ -391,6 +391,7 @@ final class FocusPage extends Page {
     }
 
     private void completed(LinearLayout page, long done) {
+        Ads.prepare(a);
         LinearLayout card = Ui.card(a);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.addView(Ui.badge(a, IconView.CHECK, Ui.GOOD), Ui.fixed(a, 56, 56));
@@ -400,6 +401,7 @@ final class FocusPage extends Page {
         Ui.add(card, Ui.button(a, "Done", Ui.RAISED, () -> {
             Store.prefs(a).edit().remove("done").apply();
             a.render();
+            Ads.afterSession(a);
         }));
         Ui.add(page, card, 0);
         page.addView(new View(a), Ui.fixed(a, 1, 18));
