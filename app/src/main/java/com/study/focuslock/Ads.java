@@ -1,8 +1,9 @@
 package com.study.focuslock;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.os.SystemClock;
 import com.google.ads.mediation.admob.AdMobAdapter;
@@ -14,22 +15,48 @@ import com.google.android.gms.ads.MobileAds;
 import com.google.android.gms.ads.RequestConfiguration;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
+import com.google.android.gms.ads.rewarded.RewardedAd;
+import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback;
 import java.util.Calendar;
 
-/** One full-screen ad after a finished session, at most 3 a day, and only if the user said yes. */
+/**
+ * Google ads: a full-screen ad after a finished session (at most 5 a day), and rewarded ads that the user
+ * starts in the Shop. Offline, or with no ad ready, the app just carries on.
+ */
 final class Ads {
-    // Google's TEST ad unit. Put your own here only when your AdMob account is ready.
-    private static final String UNIT = "ca-app-pub-3940256099942544/1033173712";
-    private static final int PER_DAY = 3, UNASKED = 0, YES = 1, NO = 2;
+    // Google's TEST ad units. Put your own here only when your AdMob account is ready.
+    private static final String AFTER_SESSION = "ca-app-pub-3940256099942544/1033173712";
+    private static final String REWARDED = "ca-app-pub-3940256099942544/5224354917";
+    private static final int PER_DAY = 5;
+    private static final long TOO_OLD = 55 * 60_000;   // loaded ads expire after an hour
+
     private static InterstitialAd ad;
-    private static long loadedAt, triedAt;
-    private static boolean started;
+    private static RewardedAd reward;
+    private static long loadedAt, triedAt, shownAt, rewardLoadedAt;
+    private static boolean started, rewardLoading;
+    private static Runnable rewardChanged;
 
-    static boolean on(Context c) { return Store.prefs(c).getInt("ads", UNASKED) == YES; }
+    static boolean online(Context c) {
+        ConnectivityManager net = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+        NetworkCapabilities now = net.getNetworkCapabilities(net.getActiveNetwork());
+        return now != null && now.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
 
-    static void set(Context c, boolean yes) {
-        Store.prefs(c).edit().putInt("ads", yes ? YES : NO).apply();
-        if (!yes) ad = null;
+    private static void start(Context app) {
+        if (started) return;
+        MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
+                .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+                .build());
+        MobileAds.initialize(app);
+        started = true;
+    }
+
+    private static AdRequest request() {
+        Bundle extras = new Bundle();
+        extras.putString("npa", "1");   // non-personalised ads only
+        return new AdRequest.Builder()
+                .addNetworkExtrasBundle(AdMobAdapter.class, extras)
+                .build();
     }
 
     private static int today() {
@@ -41,28 +68,19 @@ final class Ads {
         return Store.prefs(c).getInt("ad_day", 0) == today() ? Store.prefs(c).getInt("ad_count", 0) : 0;
     }
 
+    // ---------------- after a session ----------------
+
     /** Loads ahead of time, so the ad is ready when "Done" is tapped. */
     static void prepare(Activity a) {
-        if (!on(a) || shownToday(a) >= PER_DAY) return;
+        if (!online(a) || shownToday(a) >= PER_DAY) return;
         long now = SystemClock.elapsedRealtime();
-        if (ad != null && now - loadedAt < 55 * 60_000) return;      // loaded ads expire after an hour
-        if (triedAt != 0 && now - triedAt < 60_000) return;          // do not retry on every redraw
+        if (ad != null && now - loadedAt < TOO_OLD) return;
+        if (triedAt != 0 && now - triedAt < 60_000) return;   // do not retry on every redraw
         triedAt = now;
         ad = null;
         Context app = a.getApplicationContext();
-        if (!started) {
-            MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
-                    .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
-                    .build());
-            MobileAds.initialize(app);
-            started = true;
-        }
-        Bundle extras = new Bundle();
-        extras.putString("npa", "1");   // non-personalised ads only
-        AdRequest request = new AdRequest.Builder()
-                .addNetworkExtrasBundle(AdMobAdapter.class, extras)
-                .build();
-        InterstitialAd.load(app, UNIT, request, new InterstitialAdLoadCallback() {
+        start(app);
+        InterstitialAd.load(app, AFTER_SESSION, request(), new InterstitialAdLoadCallback() {
             @Override
             public void onAdLoaded(InterstitialAd loaded) {
                 ad = loaded;
@@ -70,19 +88,23 @@ final class Ads {
             }
 
             @Override
-            public void onAdFailedToLoad(LoadAdError error) { ad = null; }   // the app just carries on
+            public void onAdFailedToLoad(LoadAdError error) { ad = null; }
         });
     }
 
-    /** Call only after the user taps "Done" on a finished session. */
-    static void afterSession(Activity a) {
-        if (Engine.sync(a).active) return;   // never while anything is locked by a session
-        if (Store.prefs(a).getInt("ads", UNASKED) == UNASKED) {
-            ask(a);
+    /**
+     * Call when the user taps "Done". "save" always runs: after the ad is closed or fails to show, or at
+     * once if there is no ad to show.
+     */
+    static void afterSession(Activity a, Runnable save) {
+        long now = SystemClock.elapsedRealtime();
+        if (now - shownAt < 3000) return;   // a second tap while the ad is still opening
+        if (Engine.sync(a).active            // never put an ad over a lock
+                || !online(a) || shownToday(a) >= PER_DAY || ad == null || now - loadedAt >= TOO_OLD) {
+            save.run();
             return;
         }
-        if (!on(a) || shownToday(a) >= PER_DAY || ad == null
-                || SystemClock.elapsedRealtime() - loadedAt >= 55 * 60_000) return;
+        shownAt = now;
         InterstitialAd next = ad;
         ad = null;
         next.setFullScreenContentCallback(new FullScreenContentCallback() {
@@ -92,22 +114,59 @@ final class Ads {
             }
 
             @Override
-            public void onAdFailedToShowFullScreenContent(AdError error) { }
+            public void onAdDismissedFullScreenContent() { save.run(); }
+
+            @Override
+            public void onAdFailedToShowFullScreenContent(AdError error) { save.run(); }
         });
         next.show(a);
     }
 
-    private static void ask(Activity a) {
-        new AlertDialog.Builder(a)
-                .setTitle("Show ads in FocusLock?")
-                .setMessage("At most 3 a day, only after you finish a session. Google receives some data "
-                        + "about your phone to show them.\n\nPrivacy policy:\n"
-                        + "get-focuslock.netlify.app/privacy.html\n\nYou can change this in Setup.")
-                .setPositiveButton("Yes, show ads", (d, w) -> {
-                    set(a, true);
-                    prepare(a);
-                })
-                .setNegativeButton("No", (d, w) -> set(a, false))
-                .show();
+    // ---------------- rewarded, for the Shop ----------------
+
+    static boolean rewardReady() {
+        return reward != null && SystemClock.elapsedRealtime() - rewardLoadedAt < TOO_OLD;
+    }
+
+    static boolean rewardLoading() { return rewardLoading; }
+
+    /** Gets a rewarded ad ready. "changed" runs when it arrives or fails, so the Shop can redraw. */
+    static void loadRewarded(Activity a, Runnable changed) {
+        rewardChanged = changed;
+        if (rewardReady() || rewardLoading || !online(a)) return;
+        reward = null;
+        rewardLoading = true;
+        Context app = a.getApplicationContext();
+        start(app);
+        RewardedAd.load(app, REWARDED, request(), new RewardedAdLoadCallback() {
+            @Override
+            public void onAdLoaded(RewardedAd loaded) {
+                reward = loaded;
+                rewardLoadedAt = SystemClock.elapsedRealtime();
+                rewardLoading = false;
+                rewardChanged.run();
+            }
+
+            @Override
+            public void onAdFailedToLoad(LoadAdError error) {
+                rewardLoading = false;
+                rewardChanged.run();
+            }
+        });
+    }
+
+    /** Only from a button the user tapped. "earned" runs only when Google says the reward was earned. */
+    static void showRewarded(Activity a, Runnable earned, Runnable closed) {
+        if (!rewardReady()) return;
+        RewardedAd next = reward;
+        reward = null;
+        next.setFullScreenContentCallback(new FullScreenContentCallback() {
+            @Override
+            public void onAdDismissedFullScreenContent() { closed.run(); }
+
+            @Override
+            public void onAdFailedToShowFullScreenContent(AdError error) { closed.run(); }
+        });
+        next.show(a, item -> earned.run());
     }
 }

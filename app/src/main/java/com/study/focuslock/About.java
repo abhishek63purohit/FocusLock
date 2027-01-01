@@ -22,6 +22,7 @@ import android.widget.TextView;
 /** "About me" and "Send feedback". */
 final class About {
     private static final String MAIL = "abhishek63purohit@gmail.com";
+    private static final String PRIVACY = "https://focuslock-app.pages.dev/privacy.html";
 
     static void show(Activity a) {
         final Dialog page = new Dialog(a, android.R.style.Theme_Material_NoActionBar);
@@ -73,11 +74,19 @@ final class About {
                 + "you planned to study stay yours.");
         paragraph(a, box, "You don’t have to be perfect. Start one session today. That is how it begins.");
 
-        point(a, box, IconView.CHECK, "Every feature is free", "No payments, no premium and few ads.");
+        point(a, box, IconView.CHECK, "Every feature is free", "No payments and no premium. Ads help pay for it.");
         point(a, box, IconView.LOCK, "Private by design",
                 "Blocking works offline. If you join Groups, your nickname, avatar and focus minutes "
-                        + "are sent online. If you allow ads, Google gets some data about your phone. "
-                        + "FocusLock never sends app names, channels or your screen.");
+                        + "are sent online. When you are online, Google shows ads after sessions and in the Shop, "
+                        + "and gets some data about your phone. FocusLock never sends app names, channels or "
+                        + "your screen.");
+        Ui.add(box, Ui.ghost(a, "Privacy policy", Ui.ACCENT, () -> {
+            try {
+                a.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY)));
+            } catch (ActivityNotFoundException none) {
+                android.widget.Toast.makeText(a, PRIVACY, android.widget.Toast.LENGTH_LONG).show();
+            }
+        }), 12);
         point(a, box, IconView.PLAY, "Made for students", "Study channels, daily limits and strict mode.");
 
         Ui.add(box, Ui.text(a, "Keep going.", 15, Ui.MUTED), 24);

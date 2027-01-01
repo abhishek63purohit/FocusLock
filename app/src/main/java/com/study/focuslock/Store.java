@@ -6,6 +6,7 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /** Everything saved on the phone. Only Groups sends anything: see {@link Cloud}. */
@@ -66,6 +67,24 @@ final class Store {
 
     static void putStat(Context c, String name, long wallTime, long value) {
         prefs(c).edit().putLong(dayKey(name, wallTime), value).apply();
+    }
+
+    /** Keeps the running session's focus time aside, by day, until it is committed. */
+    static void hold(Context c, long amount) {
+        String key = dayKey("held", System.currentTimeMillis());
+        prefs(c).edit().putLong(key, prefs(c).getLong(key, 0) + amount).apply();
+    }
+
+    /** Adds the held time to the days it was earned on and closes the session, all in one write. */
+    static void commitFocus(Context c) {
+        SharedPreferences p = prefs(c);
+        SharedPreferences.Editor edit = p.edit();
+        for (Map.Entry<String, ?> entry : p.getAll().entrySet()) {
+            if (!entry.getKey().startsWith("held_")) continue;
+            String key = "focus_" + entry.getKey().substring("held_".length());
+            edit.putLong(key, p.getLong(key, 0) + (Long) entry.getValue()).remove(entry.getKey());
+        }
+        edit.remove("done").remove("extra").apply();
     }
 
     static void addStat(Context c, String name, long amount) {

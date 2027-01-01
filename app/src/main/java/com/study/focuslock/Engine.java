@@ -49,7 +49,7 @@ final class Engine {
 
     private static void persist(Context c) {
         Store.save(c, session);
-        if (pendingFocus > 0) Store.addStat(c, "focus", pendingFocus);
+        if (pendingFocus > 0) Store.hold(c, pendingFocus);   // counted in Stats by Store.commitFocus
         pendingFocus = 0;
         savedAt = now();
     }
@@ -61,11 +61,15 @@ final class Engine {
 
     static boolean start(Context c, long focus, long brk, int rounds, boolean strict, int emergencyPercent) {
         Session s = sync(c);
+        if (unsaved(c)) return false;   // the last session is waiting for "Done"
         if (!s.start(focus, brk, rounds, strict, emergencyPercent, now(), bootCount(c))) return false;
         Store.prefs(c).edit().remove("done").remove("extra").apply();
         changed(c);
         return true;
     }
+
+    /** A finished session that the user has not saved with "Done" yet. */
+    static boolean unsaved(Context c) { return Store.prefs(c).getLong("done", 0) > 0; }
 
     static void pauseOrResume(Context c) {
         Session s = sync(c);
@@ -87,6 +91,7 @@ final class Engine {
     static void stop(Context c) {
         if (sync(c).stop()) {
             changed(c);
+            Store.commitFocus(c);   // stopped early: saved at once
             SyncJob.schedule(c);
         }
     }

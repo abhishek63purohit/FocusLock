@@ -11,6 +11,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /** Full-screen avatar builder: close and Save on top, a large preview, tabs, and a grid of choices. */
 final class AvatarEditor {
@@ -101,6 +102,10 @@ final class AvatarEditor {
         }
 
         grid.removeAllViews();
+        final boolean locked = Shop.locked(a, layer);
+        if (locked) {
+            Ui.add(grid, Ui.primary(a, Shop.offer(layer), GREEN, () -> Shop.show(a, this::fill)), 0);
+        }
         final View[] tiles = new View[AvatarView.SIZES[layer]];
         int side = (a.getResources().getDisplayMetrics().widthPixels - Ui.dp(a, 16)) / 3;
         LinearLayout row = null;
@@ -119,7 +124,12 @@ final class AvatarEditor {
                     FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             tile.setClipToOutline(true);
             mark(tile, i == parts[layer]);
+            if (locked && i != parts[layer]) tile.setAlpha(0.35f);
             tile.setOnClickListener(v -> {
+                if (locked && which != parts[layer]) {   // what you already wear stays yours
+                    Toast.makeText(a, "Locked. " + Shop.offer(layer) + " in the Shop.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 parts[layer] = which;
                 for (int j = 0; j < tiles.length; j++) mark(tiles[j], j == which);
                 preview.show(AvatarView.encode(parts));

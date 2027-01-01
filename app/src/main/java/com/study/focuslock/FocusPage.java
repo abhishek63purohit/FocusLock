@@ -40,7 +40,8 @@ final class FocusPage extends Page {
     }
 
     private String state(Session s) {
-        return stopped() + ":" + s.active + ":" + s.paused + ":" + s.inBreak + ":" + s.round + ":" + s.emergency;
+        return stopped() + ":" + s.active + ":" + s.paused + ":" + s.inBreak + ":" + s.round + ":" + s.emergency
+                + ":" + Engine.unsaved(a);
     }
 
     @Override
@@ -213,6 +214,8 @@ final class FocusPage extends Page {
         box.addView(Ui.bold(a, "Settings", 20, Ui.TEXT));
         option(box, sheet, IconView.PEOPLE, "Profile",
                 Cloud.nick(a).isEmpty() ? "Nickname and avatar" : Cloud.nick(a), () -> ProfileSheet.show(a));
+        option(box, sheet, IconView.GRID, "Shop", "Unlock hair styles and backgrounds",
+                () -> Shop.show(a, () -> { }));
         option(box, sheet, IconView.GEAR, "Theme", Ui.THEMES[Ui.chosenTheme(a)], this::chooseTheme);
         option(box, sheet, IconView.CHECK, "About me", "Who built FocusLock and why", () -> About.show(a));
         option(box, sheet, IconView.ALERT, "Send feedback", "Share an idea or report a bug",
@@ -301,6 +304,7 @@ final class FocusPage extends Page {
 
     /** A sheet that slides up with everything about the next session. */
     private void openSettings() {
+        if (waitingForDone()) return;
         LinearLayout box = Ui.column(a);
         fill(box, Ui.sheet(a, box));
     }
@@ -398,16 +402,28 @@ final class FocusPage extends Page {
         card.addView(Ui.centered(Ui.bold(a, "Session complete", 22, Ui.TEXT)));
         card.addView(Ui.centered(Ui.text(a, "You focused for " + Ui.left(done) + ". Your apps are unlocked.",
                 14, Ui.MUTED)));
-        Ui.add(card, Ui.button(a, "Done", Ui.RAISED, () -> {
-            Store.prefs(a).edit().remove("done").apply();
+        card.addView(Ui.centered(Ui.text(a, "Tap Done to add it to your stats.", 14, Ui.MUTED)));
+        Ui.add(card, Ui.button(a, "Done", Ui.RAISED, () -> Ads.afterSession(a, () -> {
+            if (!Engine.unsaved(a)) return;   // already saved
+            Store.commitFocus(a);
+            SyncJob.schedule(a);
             a.render();
-            Ads.afterSession(a);
-        }));
+        })));
         Ui.add(page, card, 0);
         page.addView(new View(a), Ui.fixed(a, 1, 18));
     }
 
+    private boolean waitingForDone() {
+        if (!Engine.unsaved(a)) return false;
+        a.toast("Tap Done to save your last session first");
+        return true;
+    }
+
     private void start(Dialog sheet) {
+        if (waitingForDone()) {
+            sheet.dismiss();
+            return;
+        }
         if (!a.ready(strict)) {
             sheet.dismiss();
             return;
