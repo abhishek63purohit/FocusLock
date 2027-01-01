@@ -35,9 +35,9 @@
         android:label="FocusLock"
         android:theme="@style/AppTheme">
 
-        <!-- Google's TEST app ID. Replace it with yours from AdMob. -->
+        <!-- FocusLock's AdMob app ID -->
         <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-1407239428585765~2482980375" />
 
         <activity android:name=".MainActivity" android:exported="true"
             android:launchMode="singleTask" android:resizeableActivity="false">
