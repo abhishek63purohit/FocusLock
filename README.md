@@ -1,7 +1,8 @@
 # FocusLock
 
 A free study lock for Android: focus sessions, daily app limits, Shorts and Reels blocking, and YouTube
-study channels. No sign-up. Blocking works offline; only the optional Groups feature uses the internet.
+study channels. No sign-up. Blocking works offline. The internet is used only for ads and the optional Groups
+feature. Website: https://focuslock-app.pages.dev
 
 Made by Abhishek Purohit, built with Claude.
 
@@ -14,6 +15,15 @@ through a chat app, browser or file manager. Two ways to install it:
   **turn scanning on again**. Do this only for an APK you got from someone you trust. Under 18? Ask a parent.
 
 If Accessibility is greyed out, tap it once, then open FocusLock's App info > menu > Allow restricted settings.
+
+## Ads and Shop
+FocusLock is free and shows ads from Google AdMob.
+
+- **After a session:** when you are online and an ad is ready, one full-screen ad shows after you tap **Done**,
+  at most 5 a day. There is no off switch. Your session is added to Stats and Groups when the ad closes.
+- **Offline, or no ad:** Done saves your session at once. Ads never appear while a session is locked.
+- **Shop** (in Settings): only if you choose, watch 1 ad to unlock all hair styles, or 2 ads to unlock all
+  backgrounds. Unlocks are saved on this phone and are lost if you uninstall.
 
 ## First setup
 Open the **Setup** tab and go from top to bottom. On Xiaomi phones also padlock FocusLock in recent apps.
@@ -29,6 +39,10 @@ Uninstall protection with the shortest time first.
 ## Privacy
 FocusLock uses Accessibility to see which app and short-video screen is open, and to read the channel name in
 YouTube study mode. That, your settings, limits and screen time stay on the phone.
+
+**Ads** need the internet. Google's ad software may collect your IP address, app and ad interactions,
+diagnostics and device identifiers. FocusLock asks for non-personalised, G-rated ads. Full policy:
+https://focuslock-app.pages.dev/privacy.html
 
 **Groups is optional.** If you join, it signs in anonymously to Google Firebase and stores your nickname,
 avatar number, groups and focus minutes (today and this week). Members of your group see them; public group
