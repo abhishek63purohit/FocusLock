@@ -22,8 +22,9 @@ FocusLock is free and shows ads from Google AdMob.
 - **After a session:** when you are online and an ad is ready, one full-screen ad shows after you tap **Done**,
   at most 5 a day. There is no off switch. Your session is added to Stats and Groups when the ad closes.
 - **Offline, or no ad:** Done saves your session at once. Ads never appear while a session is locked.
-- **Shop** (in Settings): only if you choose, watch 1 ad to unlock all hair styles, or 2 ads to unlock all
-  backgrounds. Unlocks are saved on this phone and are lost if you uninstall.
+- **Shop** (in Settings): every avatar section starts locked. Only if you choose, watch 1 ad to unlock all hair
+  styles, body styles, faces, accessories or skin tones, or 2 ads to unlock all backgrounds. What you already
+  wear stays on. Ads closed early do not count. Unlocks are saved on this phone and are lost if you uninstall.
 
 ## First setup
 Open the **Setup** tab and go from top to bottom. On Xiaomi phones also padlock FocusLock in recent apps.
