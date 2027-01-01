@@ -93,16 +93,7 @@ final class About {
 
         Ui.add(box, Ui.text(a, "Avatar drawings: Open Peeps by Pablo Stanley (CC0).", 12, Ui.MUTED), 16);
 
-        // Hold this line to switch test ads on or off for this phone only.
-        TextView version = Ui.text(a, versionLine(a), 12, Ui.MUTED);
-        version.setOnLongClickListener(v -> {
-            Ads.setTesting(a, !Ads.testing(a));
-            version.setText(versionLine(a));
-            android.widget.Toast.makeText(a, Ads.testing(a) ? "Test ads are ON for this phone"
-                    : "Test ads are OFF. Do not tap real ads.", android.widget.Toast.LENGTH_LONG).show();
-            return true;
-        });
-        Ui.add(box, version, 16);
+        Ui.add(box, Ui.text(a, "Version " + version(a), 12, Ui.MUTED), 16);
 
         ScrollView scroll = new ScrollView(a);
         scroll.setBackground(Ui.backdrop(Ui.ACCENT));
@@ -121,10 +112,6 @@ final class About {
         } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
             return "?";   // our own package is always there
         }
-    }
-
-    private static String versionLine(Activity a) {
-        return "Version " + version(a) + (Ads.testing(a) ? "  ·  test ads on" : "");
     }
 
     private static void paragraph(Activity a, LinearLayout box, String words) {
