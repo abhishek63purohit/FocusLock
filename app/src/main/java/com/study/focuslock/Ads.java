@@ -24,9 +24,12 @@ import java.util.Calendar;
  * starts in the Shop. Offline, or with no ad ready, the app just carries on.
  */
 final class Ads {
-    // Google's TEST ad units. Put your own here only when your AdMob account is ready.
-    private static final String AFTER_SESSION = "ca-app-pub-3940256099942544/1033173712";
-    private static final String REWARDED = "ca-app-pub-3940256099942544/5224354917";
+    // The real ad units (after_session and shop_unlock). Their ads must never be tapped by the owner.
+    private static final String AFTER_SESSION = "ca-app-pub-1407239428585765/6262297496";
+    private static final String REWARDED = "ca-app-pub-1407239428585765/4270704764";
+    // Google's sample units, used on a phone where the test switch is on. Safe to tap.
+    private static final String TEST_AFTER_SESSION = "ca-app-pub-3940256099942544/1033173712";
+    private static final String TEST_REWARDED = "ca-app-pub-3940256099942544/5224354917";
     private static final int PER_DAY = 5;
     private static final long TOO_OLD = 55 * 60_000;   // loaded ads expire after an hour
 
@@ -40,6 +43,16 @@ final class Ads {
         ConnectivityManager net = (ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
         NetworkCapabilities now = net.getNetworkCapabilities(net.getActiveNetwork());
         return now != null && now.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
+    /** The hidden switch on the "About me" screen: test ads only on this phone. */
+    static boolean testing(Context c) { return Store.flag(c, "ad_test", false); }
+
+    static void setTesting(Context c, boolean on) {
+        Store.setFlag(c, "ad_test", on);
+        ad = null;       // drop ads loaded for the other setting
+        reward = null;
+        triedAt = 0;
     }
 
     private static void start(Context app) {
@@ -80,9 +93,12 @@ final class Ads {
         ad = null;
         Context app = a.getApplicationContext();
         start(app);
-        InterstitialAd.load(app, AFTER_SESSION, request(), new InterstitialAdLoadCallback() {
+        boolean test = testing(app);
+        InterstitialAd.load(app, test ? TEST_AFTER_SESSION : AFTER_SESSION, request(),
+                new InterstitialAdLoadCallback() {
             @Override
             public void onAdLoaded(InterstitialAd loaded) {
+                if (test != testing(app)) return;   // the switch changed while it was loading
                 ad = loaded;
                 loadedAt = SystemClock.elapsedRealtime();
             }
@@ -138,10 +154,11 @@ final class Ads {
         rewardLoading = true;
         Context app = a.getApplicationContext();
         start(app);
-        RewardedAd.load(app, REWARDED, request(), new RewardedAdLoadCallback() {
+        boolean test = testing(app);
+        RewardedAd.load(app, test ? TEST_REWARDED : REWARDED, request(), new RewardedAdLoadCallback() {
             @Override
             public void onAdLoaded(RewardedAd loaded) {
-                reward = loaded;
+                if (test == testing(app)) reward = loaded;
                 rewardLoadedAt = SystemClock.elapsedRealtime();
                 rewardLoading = false;
                 rewardChanged.run();
