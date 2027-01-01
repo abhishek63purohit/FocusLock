@@ -11,23 +11,24 @@ final class Shop {
     private final Runnable unlocked;
     private final LinearLayout box;
 
-    /** How many ads open a whole section of the editor. 0 means it is always open. */
-    private static int needed(int layer) {
-        return layer == AvatarView.HAIR ? 1 : layer == AvatarView.BACK ? 2 : 0;
-    }
+    // One entry per editor tab, in the order of AvatarView.LAYERS.
+    private static final String[] KEYS = {"shop_hair", "shop_body", "shop_face", "shop_extra", "shop_back",
+            "shop_skin"};
+    private static final String[] NAMES = {"Hair styles", "Body styles", "Faces", "Accessories", "Backgrounds",
+            "Skin tones"};
 
-    private static String key(int layer) { return layer == AvatarView.HAIR ? "shop_hair" : "shop_back"; }
+    /** How many ads open a whole section of the editor. */
+    private static int needed(int layer) { return layer == AvatarView.BACK ? 2 : 1; }
 
-    private static int watched(Context c, int layer) { return Store.prefs(c).getInt(key(layer), 0); }
+    private static int watched(Context c, int layer) { return Store.prefs(c).getInt(KEYS[layer], 0); }
 
-    static boolean locked(Context c, int layer) {
-        return needed(layer) > 0 && watched(c, layer) < needed(layer);
-    }
+    static boolean locked(Context c, int layer) { return watched(c, layer) < needed(layer); }
 
     /** The words on a locked section: what to do and what you get. */
     static String offer(int layer) {
-        return layer == AvatarView.HAIR ? "Watch 1 ad to unlock all hair styles"
-                : "Watch 2 ads to unlock all backgrounds";
+        int ads = needed(layer);
+        return "Watch " + ads + (ads == 1 ? " ad" : " ads") + " to unlock all "
+                + NAMES[layer].toLowerCase(java.util.Locale.ROOT);
     }
 
     /** "unlocked" runs each time something changes, so the screen underneath can redraw. */
@@ -56,13 +57,12 @@ final class Shop {
         box.removeAllViews();
         box.addView(Ui.bold(a, "Shop", 20, Ui.TEXT));
         box.addView(Ui.text(a, "Unlocks stay on this phone.", 13, Ui.MUTED));
-        item(AvatarView.HAIR, "Hair styles");
-        item(AvatarView.BACK, "Backgrounds");
+        for (int layer = 0; layer < KEYS.length; layer++) item(layer);
     }
 
-    private void item(int layer, String name) {
+    private void item(int layer) {
         LinearLayout card = Ui.card(a);
-        card.addView(Ui.heading(a, name));
+        card.addView(Ui.heading(a, NAMES[layer]));
         if (!locked(a, layer)) {
             card.addView(Ui.text(a, "Unlocked", 13, Ui.GOOD));
             Ui.add(box, card);
@@ -90,7 +90,7 @@ final class Shop {
         final boolean[] counted = {false};
         Ads.showRewarded(a, () -> {
             counted[0] = true;
-            Store.prefs(a).edit().putInt(key(layer), watched(a, layer) + 1).apply();
+            Store.prefs(a).edit().putInt(KEYS[layer], watched(a, layer) + 1).apply();
         }, () -> {
             if (!counted[0]) say(a, "That ad did not count.");
             load();

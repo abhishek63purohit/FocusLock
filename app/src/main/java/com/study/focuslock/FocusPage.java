@@ -214,7 +214,7 @@ final class FocusPage extends Page {
         box.addView(Ui.bold(a, "Settings", 20, Ui.TEXT));
         option(box, sheet, IconView.PEOPLE, "Profile",
                 Cloud.nick(a).isEmpty() ? "Nickname and avatar" : Cloud.nick(a), () -> ProfileSheet.show(a));
-        option(box, sheet, IconView.GRID, "Shop", "Unlock hair styles and backgrounds",
+        option(box, sheet, IconView.GRID, "Shop", "Unlock more avatar looks",
                 () -> Shop.show(a, () -> { }));
         option(box, sheet, IconView.GEAR, "Theme", Ui.THEMES[Ui.chosenTheme(a)], this::chooseTheme);
         option(box, sheet, IconView.CHECK, "About me", "Who built FocusLock and why", () -> About.show(a));
