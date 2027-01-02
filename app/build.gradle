@@ -20,8 +20,8 @@ android {
         applicationId 'com.study.focuslock'
         minSdk 29          // Android 10, what the Redmi Note 9 shipped with
         targetSdk 36       // Android 16, needed for Google Play
-        versionCode 28
-        versionName '2.0'
+        versionCode 29
+        versionName '2.1'
         resValue 'string', 'fb_api_key', firebaseKey
         resValue 'string', 'fb_project', firebaseProject
     }
