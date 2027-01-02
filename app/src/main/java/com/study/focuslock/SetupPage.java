@@ -40,7 +40,7 @@ final class SetupPage extends Page {
 
         step(page, "Accessibility service", "Downloaded apps › FocusLock › On. It sees which app is on screen "
                         + "so it can block it. Check it after every update.", service,
-                () -> a.open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)), null);
+                a::openAccessibility, null);
         step(page, "Usage access", "For screen time and unlock counts.", usage,
                 () -> a.open(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)), null);
         step(page, "Autostart", "Switch FocusLock on, or MIUI may stop the blocker.", autostart,

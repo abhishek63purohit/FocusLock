@@ -218,5 +218,40 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * Google Play's rule: say what Accessibility is used for, and get a clear yes,
+     * before sending anyone to turn it on. Closing the sheet counts as no.
+     */
+    void openAccessibility() {
+        final Intent settings = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+        if (Store.flag(this, "accessibility_agreed", false)) {
+            open(settings);
+            return;
+        }
+        LinearLayout box = Ui.column(this);
+        final android.app.Dialog sheet = Ui.sheet(this, box);
+        box.addView(Ui.bold(this, "Before you turn on Accessibility", 20, Ui.TEXT));
+        Ui.add(box, Ui.text(this, "FocusLock uses Android's Accessibility service to block the apps and "
+                + "short videos you choose. Blocking does not work without it.", 14, Ui.TEXT), 12);
+        Ui.add(box, Ui.heading(this, "What it can see"), 14);
+        Ui.add(box, Ui.text(this, "• Which app and screen is open\n"
+                + "• Words and buttons on the screen, to find short videos like Shorts and Reels\n"
+                + "• YouTube channel names, in study mode\n"
+                + "• The web address in Chrome, to find YouTube", 14, Ui.MUTED), 6);
+        Ui.add(box, Ui.heading(this, "What it does"), 14);
+        Ui.add(box, Ui.text(this, "• Closes or leaves a blocked app or video\n"
+                + "• During a lock, strict mode or Uninstall protection, closes Settings and uninstall "
+                + "screens, so the lock cannot be skipped", 14, Ui.MUTED), 6);
+        Ui.add(box, Ui.heading(this, "Your privacy"), 14);
+        Ui.add(box, Ui.text(this, "What Accessibility sees stays on this phone. It is not sent to us, "
+                + "to advertisers or to anyone else.", 14, Ui.MUTED), 6);
+        Ui.add(box, Ui.primary(this, "I agree", Ui.ACCENT, () -> {
+            Store.setFlag(this, "accessibility_agreed", true);
+            sheet.dismiss();
+            open(settings);
+        }), 18);
+        Ui.add(box, Ui.ghost(this, "Not now", Ui.MUTED, sheet::dismiss), 10);
+    }
+
     void toast(String s) { Toast.makeText(this, s, Toast.LENGTH_LONG).show(); }
 }

@@ -64,7 +64,7 @@ final class FocusPage extends Page {
             warn.addView(Ui.bold(a, "Blocking has stopped", 18, Ui.BAD));
             warn.addView(Ui.text(a, "Turn FocusLock off and on again in Accessibility settings.", 13, Ui.MUTED));
             Ui.add(warn, Ui.button(a, "Open Accessibility settings", Ui.RAISED,
-                    () -> a.open(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))), 10);
+                    a::openAccessibility), 10);
             Ui.add(page, warn, 0);
         }
         if (s.active) running(page, s);
