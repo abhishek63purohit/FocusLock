@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="service_description">Lets FocusLock see which app and screen is open so it can block apps you did not select and short video feeds. Nothing is stored or sent anywhere.</string>
+    <string name="service_description">FocusLock sees which app and screen is open, words and buttons on it, YouTube channel names in study mode and the web address in Chrome. It uses this to block the apps and short videos you choose. During a lock, strict mode or Uninstall protection, it closes Settings and uninstall screens so the lock cannot be skipped. Your settings and screen time are saved on this phone. What Accessibility sees is not sent to anyone.</string>
 </resources>
